@@ -55,7 +55,7 @@ O cadastro atual aceita e-mail e senha sem comprovação de titularidade do ende
 
 Compacte apenas o conteúdo de [public/](public), com `index.html` e `_headers` na raiz do ZIP. Publique o pacote como implantação de produção no projeto Pages `evolift`. O envio ao GitHub não publica automaticamente o site.
 
-A pasta [redirect/](redirect) é exclusiva dos endereços anteriores, o projeto Pages `treimoc` e o Worker `liftly`. Ela encaminha esses links para o EvoLift. Mantenha o endereço de produção atualizado na configuração **Site URL** do Supabase Auth.
+O acesso público é exclusivo de [evolift.pages.dev](https://evolift.pages.dev/). Use essa mesma origem na configuração **Site URL** do Supabase Auth. Os endereços anteriores estão desativados.
 
 ## Desenvolvimento local
 
