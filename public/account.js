@@ -1,9 +1,9 @@
-import {state as s,esc,icon,button,ib,modal,api,$,submit,nameInput,toast,alertError} from './core.js'
+import {state as s,esc,icon,button,ib,modal,api,$,submit,toast,alertError} from './core.js'
 
-export const logo=`<a class="brand" href="#inicio"><img width="42" height="40" src="/assets/liftly.svg" alt="">TREIMOC</a>`
+export const logo=`<a class="brand" href="#inicio"><img width="42" height="40" src="/assets/liftly.svg" alt="">EvoLift</a>`
 const initials=name=>name.split(' ').filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')
 export function avatar(){
-  const image=s.photo||(!s.user?'/assets/perfil.jpg':'')
+  const image=s.photo
   return image?`<img class="avatar" data-self-avatar src="${esc(image)}" alt="">`:
     `<span class="avatar" data-self-avatar>${esc(initials(s.user.name))}</span>`
 }
@@ -38,26 +38,42 @@ export async function savePhoto(photo){
 }
 
 export function profile(){
-  modal('Minha conta',`<div class="profile-row account-info">${avatar()}<div class="identity"><b>${esc(s.user?.name||'Lucas Martins')}</b><small>${esc(s.user?.email||'Perfil de demonstração')}</small></div></div>
-  ${s.user?`<div class="photo-options">
+  modal('Minha conta',`<div class="profile-row account-info">${avatar()}<div class="identity"><b>${esc(s.user.name)}</b><small>${esc(s.user.email)}</small></div></div>
+  <div class="photo-options">
     <input type="file" id="photoInput" hidden accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif">
     ${button('pickPhoto','Alterar foto','pencil','soft')}
     ${button('removePhoto','Remover','trash-2','text red','',s.photo?'':'hidden')}
-  </div>`:''}
-  <div class="form">${s.user?
-    `<p>Sua foto, seu nome e suas marcas aparecem nos rankings. O e-mail e o peso corporal ficam privados.</p>${button('logout','Sair da conta','log-out','outline')}`:
-    `<p>Os dados de exemplo ficam neste navegador. Crie sua conta para começar com uma ficha em branco e participar do ranking real.</p>
-      ${button('register','Criar conta','user-plus')+button('login','Entrar','log-in','outline')+button('reset','Restaurar demonstração','rotate-ccw','text')}`}
+  </div>
+  <div class="form">
+    <p>Sua foto, seu nome e suas marcas aparecem nos rankings. O e-mail e o peso corporal ficam privados.</p>
+    ${button('logout','Sair da conta','log-out','outline')}
   </div>`)
 }
-export function auth(mode){
+export function auth(mode,theme){
   const signup=mode==='register'
-  modal(signup?'Criar conta':'Entrar no TREIMOC',`<form id="auth" class="form" data-mode="${mode}">
-    ${signup?nameInput('Nome de exibição','','Como quer aparecer no ranking?'):''}
-    <label>E-mail<input name="email" required type="email" maxlength="254" placeholder="seu@email.com" autocomplete="email"></label>
-    <label>Senha<div class="password"><input type="password" name="password" minlength="8" maxlength="256" placeholder="Pelo menos 8 caracteres" autocomplete="${signup?'new-password':'current-password'}" required>${ib('password','Mostrar senha','eye')}</div></label>
-    ${signup?'<p>Seu nome e sua foto aparecem nos rankings de exercícios em comum e de frequência semanal. Seu e-mail e seu peso corporal ficam privados.</p>':''}
-    ${submit(signup?'Criar conta':'Entrar')}
-    <p class="center">${signup?'Já tem conta?':'Ainda não tem conta?'} <button class="link" type="button" data-action="${signup?'login':'register'}">${signup?'Entrar':'Criar conta'}</button></p>
-  </form>`)
+  document.title=(signup?'Criar conta':'Entrar')+' • EvoLift'
+  return `<main class="access ${signup?'signup':''}">
+    <div class="access-cover">
+      <div class="brand"><img width="42" height="40" src="/assets/liftly.svg" alt="">EvoLift</div>
+      <div class="access-phrase">Cada série<br><span>conta.</span></div>
+    </div>
+    ${theme}
+    <section class="access-panel" aria-labelledby="access-title">
+      <div class="access-body">
+        <h1 id="access-title">${signup?'Crie sua conta':'Acesse sua conta'}</h1>
+        <p>${signup?'Monte sua ficha e comece a registrar seus treinos.':'Entre para acompanhar seus treinos e sua evolução.'}</p>
+        <form id="auth" class="form" data-mode="${mode}">
+          ${signup?'<label>Nome de exibição<input type="text" name="name" maxlength="80" placeholder="Como quer aparecer no ranking?" required pattern="[^&lt;&gt;]*" autocomplete="nickname"></label>':''}
+          <label>E-mail<input name="email" required type="email" maxlength="254" placeholder="seu@email.com" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
+          <label for="access-password">Senha</label>
+          <div class="password"><input type="password" id="access-password" name="password" minlength="8" maxlength="256" placeholder="${signup?'Pelo menos 8 caracteres':'Digite sua senha'}" autocomplete="${signup?'new-password':'current-password'}" required>${ib('password','Mostrar senha','eye')}</div>
+          ${signup?'<p class="privacy">Seu nome e sua foto aparecem nos rankings. Seu e-mail e peso corporal ficam privados.</p>':''}
+          <div class="error" role="alert"></div>
+          ${submit((signup?'Criar conta':'Entrar')+icon('arrow-right',19))}
+        </form>
+        <div class="access-alternative"><span>${signup?'Já tem uma conta?':'Ainda não tem conta?'}</span></div>
+        ${signup?button('login','Entrar','','outline full'):button('register','Criar conta','','outline full')}
+      </div>
+    </section>
+  </main>`
 }

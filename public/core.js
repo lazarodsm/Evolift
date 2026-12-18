@@ -1,5 +1,4 @@
 import {dateKey} from './stats.js'
-import {sampleData} from './sample.js'
 import {localMode} from './config.js'
 import {cloudApi} from './cloud.js'
 
@@ -8,8 +7,6 @@ export const state = {
   exercise:null, period:30, photo:null, rankType:'weight', day:new Date().getDay(),
   filter:'', muscle:'', draft:null, historyGym:'', historyLimit:15
 }
-const sampleKey = 'liftly-sample-v1'
-export const isDemo=()=>!state.user
 export const gym=()=>state.data.gyms.find(g=>g.id===state.data.selected?.gymId && state.data.selected.date===state.today)
 export const gymName=id=>state.data.gyms.find(g=>g.id===id)?.name||'Academia removida'
 export const exercise=id=>state.index.get(id)||{id,name:id,muscle:'',equipment:''}
@@ -52,12 +49,9 @@ export async function api(path,body,method=body?'POST':'GET') {
 }
 export function setAccount({user,data,revision}) {
   state.user=user
-  state.revision=revision
-  if(!user) {
-    try { data=JSON.parse(localStorage.getItem(sampleKey)) } catch {}
-    if(!data) data=sampleData()
-  }
-  state.data=data
+  state.revision=revision??0
+  state.data=user?data:null
+  state.today=dateKey()
   state.day=todayDay()
   state.exercise=null
   state.photo=null
@@ -74,21 +68,18 @@ let queue=Promise.resolve()
 export function save(edit) {
   const owner=state.user
   const task=queue.then(async ()=>{
-    if(owner!==state.user) throw new Error('A conta mudou. Entre novamente.')
+    if(!owner||owner!==state.user) throw new Error('A conta mudou. Entre novamente.')
     const data=structuredClone(state.data)
     edit(data)
-    if(state.user) {
-      const r=await api('data',{userId:state.user.id,revision:state.revision,data},'PUT')
-      if(owner!==state.user)throw new Error('A conta mudou. Entre novamente.')
-      state.revision=r.revision
-    } else localStorage.setItem(sampleKey,JSON.stringify(data))
+    const r=await api('data',{userId:owner.id,revision:state.revision,data},'PUT')
+    if(owner!==state.user)throw new Error('A conta mudou. Entre novamente.')
+    state.revision=r.revision
     state.data=data
   })
   queue=task.catch(()=>{})
   return task
 }
 export const flushed=()=>queue
-export function resetDemo() {localStorage.removeItem(sampleKey);setAccount({user:null})}
 export function alertError(e) {
   console.error(e)
   if(state.user && e.status===401) {
@@ -101,7 +92,7 @@ export function alertError(e) {
   }
   let message=e.message
   if (e instanceof TypeError) message='Falha na conexão com o servidor. Tente novamente.'
-  const inline=$('#modal[open] .error')
+  const inline=$('#modal[open] .error')||$('#auth .error')
   if (inline) inline.textContent=message
   else toast(message,true)
 }

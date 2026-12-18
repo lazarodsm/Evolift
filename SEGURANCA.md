@@ -1,4 +1,4 @@
-# TREIMOC | Revisão de segurança
+# EvoLift | Revisão de segurança
 
 Revisão de 18 de dezembro de 2026 para a publicação `ae4a9b2f` no Cloudflare Workers.
 
@@ -23,6 +23,8 @@ Revisão de 18 de dezembro de 2026 para a publicação `ae4a9b2f` no Cloudflare 
 1. O cadastro permite informar um e-mail sem comprovar a titularidade. Isso permite que alguém se cadastre com o endereço de outra pessoa. Antes de usar o e-mail como identidade verificada, configure [SMTP no Supabase](https://supabase.com/docs/guides/auth/auth-smtp) e ative a confirmação. A recuperação de senha ainda não está disponível na interface.
 2. Nome de exibição, foto e resultados são visíveis a outros usuários autenticados nas classificações. A participação na constância de uma semana passada também pode permitir a consulta da foto atual. Remover a foto da conta impede novas consultas dessa imagem pelo aplicativo. As marcas são declaradas pelos próprios atletas.
 3. A sessão é armazenada no navegador. Em aparelho compartilhado, encerre a sessão ao terminar. A revogação no servidor depende de conectividade e um token de acesso já emitido pode continuar válido até expirar, conforme o [modelo de sessões do Supabase](https://supabase.com/docs/guides/auth/sessions).
-4. A demonstração guarda os dados digitados localmente no mesmo navegador. Use a conta pessoal para registrar treinos e pesagens reais.
+## Atualização da tela de acesso
+
+A versão posterior à revisão removeu a demonstração e passou a exigir uma sessão válida para exibir o painel. O navegador não lê mais os exemplos salvos localmente. O teste de interface cobre o acesso por link direto, o retorno pelo navegador e a saída em duas abas. O novo endereço usa o mesmo banco de dados, mas requer novo login na primeira visita.
 
 A revisão cobriu o código, as configurações, os testes locais de autorização e a publicação. Não houve teste de invasão, simulação de abuso em produção ou análise de carga. Os resultados se referem à versão e à data acima.

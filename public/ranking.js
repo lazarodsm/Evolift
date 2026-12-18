@@ -1,6 +1,5 @@
 import {state as s,esc,icon,button,selector,option,nothing,format,count,dateLabel,api,$,exercise,alertError} from './core.js'
 import {avatar,athleteIcon} from './account.js'
-import {sampleRanking} from './sample.js'
 import {weekDates} from './stats.js'
 
 let groups=[],weekly=[],filter='',observer,expanded=new Set(),generation=0
@@ -24,7 +23,6 @@ export function rankingPage(){
     ${strength?'<div id="rankFilter"></div>':`<span class="rank-period">${icon('calendar-days',17)} ${dateLabel(dates[0],false)} a ${dateLabel(dates[6])}</span>`}
   </div>
   <p class="rank-explainer">${strength?'Só aparecem exercícios em comum com outro atleta na mesma modalidade. A carga unilateral vale por lado e a bilateral vale pelo total.':'Cada dia com um ou mais treinos concluídos vale um ponto, de segunda a domingo.'}</p>
-  ${s.user?'':`<p class="demo-rank">Dados de demonstração. ${button('login','Entrar','','text')} para ver o ranking real.</p>`}
   <section id="standings"><p>Carregando ranking…</p></section>
   ${strength?'<p class="note">As marcas consideram a maior carga declarada em uma série concluída. Os pesos das máquinas podem variar entre academias.</p>':''}`
 }
@@ -35,7 +33,7 @@ function table(list,id,group){
     const n=group?r.kg:r.days
     if(n!==prev)position=i+1
     prev=n
-    const own=r.id===(s.user?.id??0)
+    const own=r.id===s.user.id
     if(!open&&more&&i>=3&&!own)return ''
     return `<div class="rank-row ${own?'own':''}">
       <span class="place p${n==null?0:position}">${n==null?'—':(position<4?icon('trophy',16):'')+position+'º'}</span>
@@ -116,7 +114,7 @@ export async function loadRanking(){
   if(!el)return
   try{
     const strength=s.rankType==='weight'
-    const result=s.user?await api(strength?'shared-rankings':'weekly?date='+s.today):sampleRanking(s.data,s.today)
+    const result=await api(strength?'shared-rankings':'weekly?date='+s.today)
     if(stamp!==generation||!el.isConnected)return
     if(strength) {
       groups=result.groups.filter(g=>g.athletes.length>1).sort((a,b)=>label(a).localeCompare(label(b),'pt-BR'))

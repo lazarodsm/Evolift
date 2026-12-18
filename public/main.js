@@ -1,5 +1,5 @@
 import {state as s, $, icon, ib, button, esc, gym, credits, exercise, todayDay, longDate, uid, toast, alertError,
-  api, setAccount, resetDemo, closeModal, confirmDialog, modal, save, flushed, mobile} from './core.js'
+  api, setAccount, closeModal, confirmDialog, modal, save, flushed} from './core.js'
 import {dateKey} from './stats.js'
 import {dashboard, historyPage, progress, sessionRows} from './dashboard.js'
 import {logo, avatar, profile, auth, loadPhoto, savePhoto} from './account.js'
@@ -13,17 +13,12 @@ const routes={
   treinos:['Meus treinos','dumbbell',plans.planPage,'Organize sua semana por academia.'],
   exercicios:['Exercícios','book-open',plans.libraryPage,'Explore os movimentos e adicione exercícios ao treino.'],
   academias:['Academias','building-2',plans.gymsPage,'Gerencie os locais onde você treina.'],
-  ranking:['Ranking','trophy',rankingPage,'Veja sua posição entre os atletas do TREIMOC.'],
+  ranking:['Ranking','trophy',rankingPage,'Veja sua posição entre os atletas do EvoLift.'],
   historico:['Histórico','history',historyPage,'Consulte os treinos concluídos e as pesagens.'],
   treino:['Treino em andamento','timer',runner.activePage,'Marque somente as séries de trabalho.']
 }
 function accountButtons() {
-  return s.user?`<button class="profile-row" data-action="profile">${avatar()}<span class="identity"><b>${esc(s.user.name)}</b><small>Minha conta</small></span>${icon('chevrons-up-down',16)}</button>`:
-    `<div class="visitor">
-      <button data-action="profile"><span></span> Modo demonstração</button>
-      ${button('login','Entrar','log-in','primary full')}
-      ${button('register','Criar conta','','text full')}
-    </div>`
+  return `<button class="profile-row" data-action="profile">${avatar()}<span class="identity"><b>${esc(s.user.name)}</b><small>Minha conta</small></span>${icon('chevrons-up-down',16)}</button>`
 }
 function navigation(){
   return `<aside>${logo}<div class="menu-label">MENU</div>
@@ -41,8 +36,8 @@ function themeButton(){
 }
 function header(){
   const home=s.page==='inicio',route=routes[s.page]
-  const title=home?`Olá, ${esc(s.user?.name.split(' ')[0]||'Lucas')}! <span class="wave">👋</span>`:route[0]
-  return `<div class="mobile-top">${logo}<div class="row">${s.user?'':button('login','Entrar','','text')+button('register','Criar conta','','soft')}${themeButton()}
+  const title=home?`Olá, ${esc(s.user.name.split(' ')[0])}! <span class="wave">👋</span>`:route[0]
+  return `<div class="mobile-top">${logo}<div class="row">${themeButton()}
     <button class="user-button" data-action="profile" aria-label="Minha conta">${avatar()}</button></div></div>
   <header><div class="title"><h1>${title}</h1><p>${home?longDate(s.today):route[3]}</p></div>
     <div class="tools">
@@ -53,8 +48,12 @@ function header(){
 }
 function render(){
   stopRanking()
+  if(!s.user){
+    $('#app').innerHTML=auth(s.page==='cadastro'?'register':'login',themeButton())
+    return
+  }
   const route=routes[s.page]
-  document.title=route[0]+' • TREIMOC'
+  document.title=route[0]+' • EvoLift'
   $('#app').innerHTML=navigation()+`<main><div class="content">${header()}
     ${s.data.active&&!['treino','inicio'].includes(s.page)?`<a class="continue" href="#treino">${icon('timer')} Continuar treino · ${esc(s.data.active.name)} ${icon('arrow-right',18)}</a>`:''}
     <div id="page">${route[2]()}</div></div></main>`
@@ -62,7 +61,8 @@ function render(){
   if(s.page==='treino'){runner.initRest();runner.updateClock();runner.updateCounter()}
 }
 function go(page,replace=false){
-  if(!Object.hasOwn(routes,page))page='inicio'
+  if(!s.user)page=page==='cadastro'?'cadastro':'login'
+  else if(!Object.hasOwn(routes,page))page='inicio'
   closeModal()
   if(page!=='treinos')s.draft=null
   if(s.page!==page&&page==='exercicios') s.filter=s.muscle=''
@@ -72,7 +72,7 @@ function go(page,replace=false){
   window.scrollTo(0,0)
 }
 function promptGym(){
-  if(!gym()&&!s.data.active&&s.user)plans.gymPicker()
+  if(s.user&&!gym()&&!s.data.active)plans.gymPicker()
 }
 const refreshPlan=()=>$('#page').innerHTML=plans.planPage()
 function gif(id){
@@ -109,7 +109,7 @@ async function act(action,id,el) {
     case 'savePhoto':return savePhoto(croppedPhoto())
     case 'removePhoto':return confirmDialog('Remover foto?','Sua foto deixará de aparecer na conta e nos rankings.','confirmRemovePhoto','Remover','',true)
     case 'confirmRemovePhoto':return savePhoto(null)
-    case 'login':case 'register':return auth(action)
+    case 'login':case 'register':return go(action==='register'?'cadastro':'login')
     case 'password':{
       const input=$('#auth [name=password]')
       const show=input.type==='password'
@@ -122,15 +122,9 @@ async function act(action,id,el) {
     case 'logout':{
       await flushed()
       const result=await api('logout',{})
-      setAccount({user:null})
-      accountChanged()
-      go('inicio',true)
-      auth('login')
-      if(result.offline)$('#modal .error').textContent='O acesso local foi encerrado. Sem conexão para confirmar a revogação no servidor.'
+      leaveAccount(result.offline?'O acesso local foi encerrado. Sem conexão para confirmar a revogação no servidor.':'')
       return
     }
-    case 'reset':return confirmDialog('Restaurar demonstração?','Suas alterações nos dados de exemplo serão removidas.','confirmReset','Restaurar','',true)
-    case 'confirmReset':resetDemo();return go('inicio')
     case 'newGym':case 'renameGym':return plans.gymForm(id)
     case 'gyms':return plans.gymPicker()
     case 'selectGym':case 'planGym':
@@ -202,9 +196,11 @@ async function handleForm(form) {
   switch(form.id){
     case 'auth':{
       const registration=form.dataset.mode==='register'
+      form.querySelector('.error').textContent=''
       const result=await api(form.dataset.mode,fields)
       if(result.confirmation){
-        modal('Confira seu e-mail','<p>Abra o link de confirmação e depois entre com sua senha.</p>'+button('login','Entrar','log-in','primary full'))
+        go('login',true)
+        $('#auth').insertAdjacentHTML('afterbegin','<p class="soft">Abra o link de confirmação do seu e-mail e depois entre com sua senha.</p>')
         return
       }
       setAccount(result)
@@ -285,6 +281,8 @@ function accountChanged(){
 function clearPrivateView(){
   document.querySelectorAll('dialog[open]').forEach(el=>el.close())
   $('#app').replaceChildren()
+  $('#toast').replaceChildren()
+  $('#toast').className=''
   stopRanking()
 }
 window.addEventListener('storage',e=>{
@@ -295,15 +293,14 @@ window.addEventListener('storage',e=>{
 window.addEventListener('pageshow',e=>{
   if(e.persisted){clearPrivateView();location.reload()}
 })
-window.addEventListener('session-expired',()=>{
+function leaveAccount(message){
   clearPrivateView()
   setAccount({user:null})
   accountChanged()
-  go('inicio',true)
-  auth('login')
-  $('#modal .error').textContent='Sua sessão expirou. Entre novamente.'
-})
-window.addEventListener('hashchange',()=>{if(s.data)go(location.hash.slice(1),true)})
+  go('login',true)
+  $('#auth .error').textContent=message
+}
+window.addEventListener('session-expired',()=>leaveAccount('Sua sessão expirou. Entre novamente.'))
 function checkDay(){
   const today=dateKey()
   if(!s.data||s.today===today||$('#modal').open||s.draft)return
@@ -318,11 +315,11 @@ async function boot(){
   s.index=new Map(catalog.map(x=>[x.id,x]))
   setAccount(account)
   go(location.hash.slice(1)||'inicio',true)
+  window.addEventListener('hashchange',()=>go(location.hash.slice(1),true))
   loadPhoto()
   promptGym()
   if(!account.user && (account.confirmed || account.confirmationError)) {
-    auth('login')
-    $('#auth').insertAdjacentHTML('afterbegin',account.confirmed?'<p>E-mail confirmado. Entre com sua senha.</p>':'<p>Link inválido ou expirado. Confira seu e-mail.</p>')
+    $('#auth').insertAdjacentHTML('afterbegin',account.confirmed?'<p class="soft">E-mail confirmado. Entre com sua senha.</p>':'<p>Link inválido ou expirado. Confira seu e-mail.</p>')
   }
   setInterval(runner.updateClock,250)
   setInterval(checkDay,15000)

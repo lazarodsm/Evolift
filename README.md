@@ -1,12 +1,12 @@
-# TREIMOC
+# EvoLift
 
-[Abra o aplicativo](https://liftly.lazarodolglas.workers.dev/)
+[Abra o aplicativo](https://evolift.pages.dev/)
 
 Organize uma semana de treino por academia, acompanhe as séries e compare o progresso com outros atletas.
 
 ## Como usar
 
-1. Selecione **Criar conta** ou **Entrar**. A tela de demonstração usa dados fictícios que ficam apenas no navegador. Uma conta nova começa vazia.
+1. Selecione **Criar conta** ou **Entrar**. Uma conta nova começa vazia. Quem já tem uma sessão válida vai direto para o aplicativo. Ao sair, o navegador volta à tela de acesso.
 2. Adicione uma academia, selecione o dia da semana e escolha os exercícios. Informe de 1 a 30 **séries de trabalho** por exercício, as repetições e a carga em kg. Em movimentos unilaterais, registre a carga e as repetições por lado. Em bilaterais, informe a carga total.
 3. Uma segunda academia pode começar com uma cópia do plano da primeira. As alterações em uma ficha não afetam a outra.
 4. Ao abrir o aplicativo em um novo dia, escolha a academia de hoje. Para trocar, use o seletor no topo. O treino em andamento continua associado ao local de origem.
@@ -51,9 +51,11 @@ Configure a **Site URL** de Auth com a origem exata do site. Em [public/config.j
 
 O cadastro atual aceita e-mail e senha sem comprovação de titularidade do endereço. Para verificar e-mails, configure um serviço SMTP no Supabase antes de ativar a confirmação. O app ainda não oferece recuperação de senha.
 
-### Cloudflare Workers
+### Cloudflare Pages
 
-Compacte apenas o conteúdo de [public/](public), com `index.html` e `_headers` na raiz do ZIP. Use **New deployment** no Worker para enviar o arquivo. O envio ao GitHub não publica automaticamente o site.
+Compacte apenas o conteúdo de [public/](public), com `index.html` e `_headers` na raiz do ZIP. Publique o pacote como implantação de produção no projeto Pages `evolift`. O envio ao GitHub não publica automaticamente o site.
+
+A pasta [redirect/](redirect) é exclusiva dos endereços anteriores, o projeto Pages `treimoc` e o Worker `liftly`. Ela encaminha esses links para o EvoLift. Mantenha o endereço de produção atualizado na configuração **Site URL** do Supabase Auth.
 
 ## Desenvolvimento local
 
@@ -74,5 +76,5 @@ Os testes de servidor, estatísticas e cronômetro usam recursos nativos do Node
 ## Créditos
 
 - As 219 animações estão documentadas em [CREDITOS-EXERCICIOS.md](CREDITOS-EXERCICIOS.md). O catálogo e os GIFs são distribuídos sob CC BY-SA 4.0. Os movimentos ilustrados por posições não indicam velocidade de execução.
-- [Foto de treino de sports brand](https://unsplash.com/photos/man-lifting-dumbbell-LHAQQ9zCCso) e [retrato ilustrativo do perfil](https://images.unsplash.com/photo-1500648767791-00dcc994a43e) sob a [licença Unsplash](https://unsplash.com/license).
+- [Foto dos halteres de Eduardo Cano Photo Co.](https://unsplash.com/photos/black-dumbbells-on-black-metal-rack-7ltjONcH_mI) e [retrato usado nos testes](https://images.unsplash.com/photo-1500648767791-00dcc994a43e) sob a [licença Unsplash](https://unsplash.com/license).
 - [Fonte Inter](public/assets/Inter-LICENSE.txt) e [ícones Lucide](public/assets/lucide-LICENSE.txt).

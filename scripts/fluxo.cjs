@@ -60,13 +60,31 @@ async function run() {
       assert.ok(src.startsWith('data:image/jpeg;base64,'), 'Falta a foto JPEG em ' + selector)
       return src
     }
+    async function checkBrand(tab, title) {
+      assert.equal(await tab.title(), title + ' • EvoLift')
+      assert.equal((await tab.locator('.brand:visible').innerText()).trim(), 'EvoLift')
+    }
+    async function signedOut(tab, mode = 'login') {
+      const form = tab.locator(`#auth[data-mode="${mode}"]`)
+      await form.waitFor()
+      await form.locator('[name=email]').waitFor()
+      await form.locator('[name=password]').waitFor()
+      await checkBrand(tab, mode === 'login' ? 'Entrar' : 'Criar conta')
+      const alternate = mode === 'login' ? 'register' : 'login'
+      await tab.locator(`[data-action="${alternate}"]:visible`).first().waitFor()
+      assert.equal(await tab.locator('.visitor, .hero, #standings, .runner, .session-row, [data-action=profile]').count(), 0,
+        'A tela de acesso não pode manter o painel atrás do formulário')
+      assert.doesNotMatch(await tab.locator('body').innerText(), /Lucas Martins|Olá, Lucas|demonstração|Ana Fluxo|Treino Centro/i)
+    }
     async function authenticate(mode) {
-      if (!await find('#auth').isVisible()) await action(mode).click()
+      if (await find('#auth').getAttribute('data-mode') !== mode) await action(mode).click()
+      await signedOut(page, mode)
       if (mode === 'register') await find('#auth [name=name]').fill('Ana Fluxo')
       await find('#auth [name=email]').fill('ana@example.org')
       await find('#auth [name=password]').fill('Senha-ficticia-192')
       await commit(submit('auth'), mode)
       await find('#auth').waitFor({ state: 'hidden' })
+      await checkBrand(page, 'Início')
     }
     async function plan(gym, kg, reps, unilateral) {
       await find('#gymForm [name=name]').fill(gym)
@@ -141,7 +159,30 @@ async function run() {
       assert.equal(await seconds(), 0)
     }
 
+    step = 'abrir o login e alternar entre entrar e criar conta no celular'
     await page.goto(origin)
+    await signedOut(page)
+    await mobile()
+    await action('register').click()
+    await signedOut(page, 'register')
+    await mobile()
+    await action('login').click()
+    await signedOut(page)
+    await page.keyboard.press('Escape')
+    await signedOut(page)
+    await page.setViewportSize(desktop)
+    step = 'abrir um link direto e mudar de rota sem sessão'
+    const guest = await context.newPage()
+    guest.setDefaultTimeout(5500)
+    guest.on('pageerror', error => errors.push(error.message))
+    await guest.goto(origin + '/#ranking')
+    await signedOut(guest)
+    await guest.evaluate(() => new Promise(resolve => {
+      window.addEventListener('hashchange', () => resolve(), { once: true })
+      location.hash = 'treino'
+    }))
+    await signedOut(guest)
+    await guest.close()
     step = 'cadastrar e salvar duas fichas para o mesmo dia'
     await authenticate('register')
     await plan('Centro', 42.5, 9, true)
@@ -285,10 +326,12 @@ async function run() {
     await tab.locator('.session-row').filter({ hasText: 'Treino Centro' }).first().waitFor()
     await action('profile').click()
     await commit(action('logout'), 'logout')
-    await tab.locator('.visitor').waitFor()
-    assert.doesNotMatch(await tab.locator('body').innerText(), /Ana Fluxo|Treino Centro/)
+    await signedOut(page)
+    await signedOut(tab)
     await tab.close()
     assert.equal((await profile()).user, null)
+    await page.goBack()
+    await signedOut(page)
     await authenticate('login')
     await page.reload()
     await charts()
@@ -307,7 +350,7 @@ async function run() {
     assert.deepEqual(await sharedRankings(peer.request), [])
     await peer.close()
     assert.deepEqual(errors, [])
-    console.log('Verificados foto de perfil, tema, cronômetro, aquecimento, séries, gráficos e ranking em desktop e celular com duas contas e duas academias.')
+    console.log('Verificados login, cadastro, rotas sem sessão, saída entre abas, foto de perfil, tema, cronômetro, aquecimento, séries, gráficos e ranking em desktop e celular com duas contas e duas academias.')
   } catch (error) {
     console.error('Falha ao ' + step, errors)
     if (page && !page.isClosed()) console.error(await page.locator('body').innerText().catch(() => ''))

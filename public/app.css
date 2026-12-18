@@ -61,10 +61,6 @@ nav a:hover{color:var(--primary);background:#f8f7ff}
 nav .selected{color:var(--primary);background:var(--soft);font-weight:670}
 nav .selected .ic{stroke-width:2.2}
 .aside-footer{margin-top:auto;padding-top:50px}
-.visitor{padding:19px 3px 0;border-top:1px solid var(--line)}
-.visitor button:first-child{color:var(--muted);font-weight:500;font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:8px;margin:2px auto 18px}
-.visitor button:first-child span{width:7px;height:7px;background:#9d82ff;border-radius:50%}
-.visitor .text{margin-top:7px}
 .mobile-top{display:none}
 main{margin-left:var(--side)}
 .content{max-width:1380px;margin:0 auto;padding:clamp(29px,2.4vw,41px) clamp(30px,3.1vw,60px) 48px}
@@ -85,7 +81,7 @@ header{display:flex;justify-content:space-between;gap:18px;align-items:center;ma
 .overview{grid-template-columns:minmax(0,calc((100% - var(--gap)*2)/3*2 + var(--gap))) 1fr}
 .hero{color:white;position:relative;isolation:isolate;overflow:hidden;border-radius:var(--radius);display:flex;background:#110d23;min-height:232px}
 .hero-photo,.hero-shade{position:absolute;inset:0;z-index:-1}
-.hero-photo{left:43%;background-image:url(/assets/treino.jpg);background-size:cover;background-position:center 34%;filter:brightness(1.21) saturate(.87)}
+.hero-photo{left:43%;background-image:url(/assets/treino.jpg);background-size:cover;background-position:center 20%}
 .hero-shade{background:linear-gradient(90deg,#211840 0%,#21173e 20%,#1f1638 35%,#1d1536ea 42%,#23173c55 59%,#24164818 80%),linear-gradient(0deg,#160c3280,transparent 40%)}
 .hero-copy{padding:clamp(26px,2.1vw,35px) clamp(26px,2.4vw,42px);align-self:center;display:flex;flex-direction:column;align-items:flex-start;max-width:71%}
 .kicker{color:#c4acff;display:flex;gap:7px;align-items:center;letter-spacing:.115em;font-size:11.5px;font-weight:710;text-transform:uppercase}
@@ -232,10 +228,6 @@ aside .profile-row{border-top:1px solid var(--line);padding-top:20px;margin-bott
   .menu-label,nav a span,.aside-footer .identity,.aside-footer .profile-row .ic{display:none}
   nav a,.aside-footer .profile-row{justify-content:center}
   nav a .ic{width:23px;height:23px}
-  .visitor{padding:15px 0 0}
-  .visitor .btn{font-size:11px;padding:5px 2px;gap:0}
-  .visitor button:first-child{display:none}
-  .visitor .primary .ic{display:none}
 }
 @media(min-width:761px) and (max-width:944px){
   .content{padding:20px 16px}
@@ -347,7 +339,7 @@ aside .profile-row{border-top:1px solid var(--line);padding-top:20px;margin-bott
   header:has(.gym-select) .title h1{max-width:56%;line-height:37px}
   .title p{margin-top:5px}
   header .tools{position:absolute;right:0;top:0}
-  .hero-photo{left:37%;background-position:32% 35%}
+  .hero-photo{left:37%;background-position:center 20%}
   .hero-shade{background:linear-gradient(90deg,#211840 0%,#21173e 22%,#21173ec9 45%,#15102b20 82%),linear-gradient(0deg,#160c32b5,transparent 60%)}
 }
 @media(max-width:375px){

@@ -6,9 +6,7 @@
 .account-info .identity small{font-size:13px}
 .photo-options{display:flex;gap:20px;align-items:center;margin:20px 0 16px}
 .photo-options [hidden]{display:none}
-.rank-explainer,.demo-rank{font-size:13px;margin-bottom:14px}
-.demo-rank{color:var(--muted);font-size:13px;background:var(--soft);padding:9px 14px;border-radius:11px}
-.demo-rank .btn{display:inline;min-height:0;font-size:inherit;padding:2px}
+.rank-explainer{font-size:13px;margin-bottom:14px}
 .grouped-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,385px),1fr));align-items:start;gap:var(--gap)}
 #rankFilter{min-width:0}
 #rankFilter:empty{display:none}
