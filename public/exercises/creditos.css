@@ -13,3 +13,6 @@ h2 { font-size: 1.2rem; margin: 1.5rem 0 .25rem; }
 p { margin: .35rem 0; }
 ul { padding-left: 1rem; margin-bottom: 2rem; }
 li { margin-bottom: .25rem; }
+[data-theme=dark] body { background: #11131d; color: #d5d6e5; color-scheme: dark; }
+[data-theme=dark] :is(h1,h2,.home) { color: #f4f4fb; }
+[data-theme=dark] a { color: #b89bff; }

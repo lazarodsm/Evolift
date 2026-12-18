@@ -70,14 +70,20 @@ export function sampleData(today = dateKey()) {
     selected:{date:today,gymId:'centro'},active:null}
 }
 
-export function sampleRanking(data,exercise,today) {
-  const days=new Set(weekDates(today))
-  const personal=Math.max(0,...data.sessions.flatMap(s=>s.exercises.filter(x=>x.id===exercise).flatMap(x=>x.sets.map(y=>y.kg))))
+export function sampleRanking(data,today){
+  const dates=weekDates(today)
   const people=['Bruno Rocha','Marina Lima','Felipe Souza','Rafa Dias','Ana Costa','Gustavo Alves']
-  const weight=people.map((name,i)=>({id:i+1,name,kg:Math.round((personal||40)*[1.3,0.6,1.1,0.95,0.8,1.05][i])}))
-  const weekly=people.map((name,i)=>({id:i+1,name,days:Math.min(days.size,weekDates(today).indexOf(today)+1,[4,5,3,2,4,2][i])}))
-  const count=new Set(data.sessions.filter(s=>days.has(s.date)).map(s=>s.date)).size
-  if(personal) weight.push({id:0,name:'Lucas Martins',kg:personal})
-  if(count) weekly.push({id:0,name:'Lucas Martins',days:count})
-  return {weight:weight.sort((a,b)=>b.kg-a.kg),weekly:weekly.sort((a,b)=>b.days-a.days)}
+  const weekly=people.map((name,i)=>({id:i+1,name,days:Math.min(dates.indexOf(today)+1,[4,5,3,2,4,2][i])}))
+  const me={id:0,name:'Lucas Martins'}
+  const count=new Set(data.sessions.filter(s=>dates.includes(s.date)).map(s=>s.date)).size
+  if(count)weekly.push({...me,days:count})
+  const peers=[['supino-reto',false,[95,55,85,70,60,80]],['remada-unilateral',true,[36,20,32]],['leg-press',false,[180,145,160,140,110,200]],['rosca-direta',false,[28,18,32,25]]]
+  const plans=data.gyms.flatMap(g=>Object.values(g.plans).flatMap(p=>p.exercises))
+  const groups=peers.filter(([id,mode])=>plans.some(x=>x.id===id&&x.unilateral===mode)).map(([exercise,unilateral,loads])=>{
+    const personal=data.sessions.flatMap(s=>s.exercises.filter(x=>x.id===exercise&&x.unilateral===unilateral).flatMap(x=>x.sets.map(y=>y.kg)))
+    const athletes=loads.map((kg,i)=>({id:i+1,name:people[i],kg}))
+    athletes.push({...me,kg:personal.length?Math.max(...personal):null})
+    return {exercise,unilateral,athletes:athletes.sort((a,b)=>(b.kg??-1)-(a.kg??-1))}
+  })
+  return {groups,weekly:weekly.sort((a,b)=>b.days-a.days)}
 }

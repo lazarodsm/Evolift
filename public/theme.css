@@ -1,0 +1,183 @@
+:root {
+  --surface: #fff;
+  --surface-raised: #f6f5fb;
+  --primary-fill: #7041f4;
+  --positive: #06795e;
+  --positive-soft: #e5faf2;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11131d;
+  --surface: #1b1d2a;
+  --surface-raised: #252838;
+  --ink: #f4f4fc;
+  --muted: #b6b9cd;
+  --fine: #a2a6bd;
+  --line: #333648;
+  --input-line: #676d85;
+  --shadow: 0 3px 10px #05050e1c;
+  --primary: #b89dff;
+  --hover: #d6c6ff;
+  --primary-fill: #7145df;
+  --soft: #332851;
+  --soft-hover: #443567;
+  --positive: #58dfbf;
+  --positive-soft: #133d38;
+  --orange: #ffae69;
+  --orange-soft: #412e27;
+  --negative: #ff99a5;
+  --negative-soft: #462533;
+  scrollbar-color: #50556d var(--bg);
+}
+
+/* Navegação e superfícies */
+html[data-theme="dark"] :is(aside, dialog, .modal-head, .day-tabs button) {
+  background: var(--surface);
+}
+html[data-theme="dark"] :where(.card) { background: var(--surface) }
+html[data-theme="dark"] :is(.brand, .gym-select b) { color: var(--ink) }
+html[data-theme="dark"] :is(.menu-label, .gridlines span, .ticks) { color: var(--fine) }
+html[data-theme="dark"] :is(.title p, .gym-select .i-chevron-down, .user-button .ic, .select .ic, .search .ic) {
+  color: var(--muted);
+}
+html[data-theme="dark"] nav a { color: var(--muted) }
+html[data-theme="dark"] nav a:hover { color: var(--hover); background: var(--surface-raised) }
+html[data-theme="dark"] .user-button:hover .ic { color: var(--hover) }
+html[data-theme="dark"] :is(nav .selected, .continue) {
+  color: var(--primary);
+  background: var(--soft);
+}
+@media (max-width: 760px) {
+  html[data-theme="dark"] nav .selected { background: none }
+}
+
+/* Ações e seleções com fundo violeta */
+html[data-theme="dark"] .primary,
+html[data-theme="dark"] :is(.day-tabs button.current, .week-circles .trained b),
+html[data-theme="dark"] :is(.list-item[aria-pressed=true], .set.done) .tick {
+  color: #fff;
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
+}
+html[data-theme="dark"] .primary:hover { background: #7b4beb; border-color: #9267ff }
+html[data-theme="dark"] :is(.outline, .gym-select, .select select) {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: #404458;
+}
+html[data-theme="dark"] :is(.outline, .square, .gym-select, .select select, button.list-item, .exercise-card, button.thumb):hover,
+html[data-theme="dark"] .day-tabs button:not(.current):hover {
+  background: var(--surface-raised);
+  border-color: #876acb;
+}
+html[data-theme="dark"] :is(.soft:hover, .plan-row .square:hover, .active-head .square:hover) {
+  background: var(--soft-hover);
+  color: var(--hover);
+}
+html[data-theme="dark"] :is(.red, .red:hover) { color: var(--negative) }
+html[data-theme="dark"] :is(.square:has(.i-trash-2):hover, .error:not(:empty)) {
+  color: var(--negative);
+  background: var(--negative-soft);
+}
+html[data-theme="dark"] .danger { background: #b52e48 }
+html[data-theme="dark"] .danger:hover { background: #c83851 }
+html[data-theme="dark"] :focus-visible { outline-color: #c3b0ff }
+
+/* Semana e gráficos */
+html[data-theme="dark"] .hero { box-shadow: inset 0 0 0 1px #b593ff38 }
+html[data-theme="dark"] .meter { background: #35384b }
+html[data-theme="dark"] .meter span { background: #a084ff }
+html[data-theme="dark"] .week-circles span { color: var(--muted) }
+html[data-theme="dark"] .week-circles b {
+  background: var(--surface-raised);
+  color: var(--muted);
+}
+html[data-theme="dark"] .week-circles .today span { color: var(--primary) }
+html[data-theme="dark"] .week-circles .today:not(.trained) b {
+  color: var(--hover);
+  border-color: var(--primary);
+  background: var(--soft);
+}
+html[data-theme="dark"] .week-circles button:hover b { border-color: var(--primary) }
+html[data-theme="dark"] .metric-head h3 { color: #d3d6e5 }
+html[data-theme="dark"] .metric.reps { --accent: #44d6b8; --tint: var(--positive-soft) }
+html[data-theme="dark"] .metric.body { --accent: #ffa460; --tint: var(--orange-soft) }
+html[data-theme="dark"] .add-weight { color: var(--muted); border-color: var(--input-line) }
+html[data-theme="dark"] .add-weight:hover { color: var(--orange); border-color: var(--orange); background: var(--orange-soft) }
+html[data-theme="dark"] .growth.up,
+html[data-theme="dark"] .session-row:nth-child(3n+2) .tile {
+  color: var(--positive);
+  background: var(--positive-soft);
+}
+html[data-theme="dark"] :is(.down, .fire, .session-row:nth-child(3n+3) .tile) {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
+html[data-theme="dark"] .flat { background: var(--surface-raised); color: var(--muted) }
+html[data-theme="dark"] .gridlines div {
+  background: repeating-linear-gradient(to right, #3c3f51 0 4px, transparent 4px 8px);
+}
+html[data-theme="dark"] :is(.dot.last, .dot:hover, .dot:focus-visible)::before { border-color: var(--surface) }
+html[data-theme="dark"] .dot span { background: #eae8fa; color: #171427 }
+html[data-theme="dark"] .session-row { color: var(--muted); border-color: var(--line) }
+html[data-theme="dark"] .session-row:hover { background: var(--surface-raised) }
+html[data-theme="dark"] :is(.session-row>span .ic:not(.i-dumbbell), .session-row>.ic) { color: var(--fine) }
+
+/* Diálogos e formulários */
+html[data-theme="dark"] dialog { box-shadow: 0 22px 110px #0008, 0 0 0 1px var(--line) }
+html[data-theme="dark"] dialog::backdrop { background: #040611ad }
+html[data-theme="dark"] .picker #results { scrollbar-color: var(--input-line) transparent }
+html[data-theme="dark"] label { color: #d3d6e5 }
+html[data-theme="dark"] :is(label input:not([type=checkbox]), label select, .search input[type=search]) {
+  color: var(--ink);
+  background: #151724;
+  border-color: var(--input-line);
+}
+html[data-theme="dark"] input::placeholder { color: var(--fine) }
+html[data-theme="dark"] :is(input:not([type=checkbox]), select):focus { border-color: var(--primary) }
+html[data-theme="dark"] .toggle input[type=checkbox] { background: #61677d }
+html[data-theme="dark"] .toggle input:checked { background: var(--primary-fill) }
+html[data-theme="dark"] #toast { background: #393953; box-shadow: 0 10px 26px #04051066 }
+html[data-theme="dark"] #toast.error-toast { background: #a93141 }
+
+/* As ilustrações originais têm traços pretos em papel branco. A inversão
+   visual e a mesclagem com o cartão preservam os arquivos e a animação. */
+html[data-theme="dark"] button.thumb { background: var(--surface-raised); isolation: isolate }
+html[data-theme="dark"] :is(img.thumb, .thumb img, .gif-modal img) {
+  background: #fff;
+  border-color: transparent;
+  filter: invert(1) brightness(1.3);
+  mix-blend-mode: screen;
+}
+
+/* Fichas, seleção de exercícios e séries */
+html[data-theme="dark"] :is(.gym-card:has(.tag), .exercise-card:hover) { border-color: #876acb }
+html[data-theme="dark"] :is(button.list-item.chosen, button.list-item[aria-pressed=true]) {
+  border-color: #9f82f4;
+  background: var(--soft);
+}
+html[data-theme="dark"] .day-tabs em { background: #463970; color: #e4dbff }
+html[data-theme="dark"] :is(.plan-row>span, .fields label, .set label, .set>span) { color: var(--muted) }
+html[data-theme="dark"] .tick { background: var(--surface-raised); border-color: #717891 }
+html[data-theme="dark"] .set .tick { color: #9da2bb }
+html[data-theme="dark"] .set:not(.done) .tick:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+  background: var(--soft);
+}
+html[data-theme="dark"] .set.done { background: #2c2645 }
+html[data-theme="dark"] .set.done>span { color: var(--primary) }
+
+/* Ranking */
+html[data-theme="dark"] .segmented { background: var(--surface) }
+html[data-theme="dark"] .segmented .btn,
+html[data-theme="dark"] :is(.rank-period, .rank-head, .place) { color: var(--muted) }
+html[data-theme="dark"] .segmented .btn:hover { color: var(--hover) }
+html[data-theme="dark"] .segmented .current { color: var(--primary); background: var(--soft) }
+html[data-theme="dark"] .rank-head { background: #202331 }
+html[data-theme="dark"] .rank-row.own { background: #2b2444 }
+html[data-theme="dark"] .rank-row .tag { color: #dfd6ff; background: #493779 }
+html[data-theme="dark"] .p1 { background: #49391d; color: #ffce6c }
+html[data-theme="dark"] .p2 { background: #2d354a; color: #ced9ed }
+html[data-theme="dark"] .p3 { background: #472f2b; color: #ffb58d }

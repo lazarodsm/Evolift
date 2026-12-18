@@ -2,7 +2,9 @@ import {state as s, $, icon, ib, button, esc, gym, credits, exercise, todayDay, 
   api, setAccount, resetDemo, closeModal, confirmDialog, modal, save, flushed, mobile} from './core.js'
 import {dateKey} from './stats.js'
 import {dashboard, historyPage, progress, sessionRows} from './dashboard.js'
-import {logo, avatar, profile, auth, rankingPage, loadRanking} from './account.js'
+import {logo, avatar, profile, auth, loadPhoto, savePhoto} from './account.js'
+import {openCrop,croppedPhoto} from './crop.js'
+import {rankingPage,loadRanking,showRanks,stopRanking} from './ranking.js'
 import * as plans from './plans.js'
 import * as runner from './training.js'
 
@@ -11,9 +13,9 @@ const routes={
   treinos:['Meus treinos','dumbbell',plans.planPage,'Organize sua semana por academia.'],
   exercicios:['Exercícios','book-open',plans.libraryPage,'Explore os movimentos e adicione exercícios ao treino.'],
   academias:['Academias','building-2',plans.gymsPage,'Gerencie os locais onde você treina.'],
-  ranking:['Ranking','trophy',rankingPage,'Veja sua posição entre os atletas do Liftly.'],
+  ranking:['Ranking','trophy',rankingPage,'Veja sua posição entre os atletas do TREIMOC.'],
   historico:['Histórico','history',historyPage,'Consulte os treinos concluídos e as pesagens.'],
-  treino:['Treino em andamento','timer',runner.activePage,'Marque cada série ao concluir.']
+  treino:['Treino em andamento','timer',runner.activePage,'Marque somente as séries de trabalho.']
 }
 function accountButtons() {
   return s.user?`<button class="profile-row" data-action="profile">${avatar()}<span class="identity"><b>${esc(s.user.name)}</b><small>Minha conta</small></span>${icon('chevrons-up-down',16)}</button>`:
@@ -29,26 +31,35 @@ function navigation(){
      `<a href="#${k}" class="${s.page===k?'selected':''}" ${s.page===k?'aria-current="page"':''}>${icon(ico,21)}<span>${label}</span></a>`).join('')}</nav>
     <div class="aside-footer">${accountButtons()}</div></aside>`
 }
+function themeButton(){
+  const dark=document.documentElement.dataset.theme==='dark'
+  return `<button class="theme-switch" type="button" data-action="theme" aria-label="Modo escuro" aria-pressed="${dark}" title="Ativar modo ${dark?'claro':'escuro'}">
+    ${icon('moon',19)}
+    <svg class="ic i-sun" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+    </svg></button>`
+}
 function header(){
   const home=s.page==='inicio',route=routes[s.page]
   const title=home?`Olá, ${esc(s.user?.name.split(' ')[0]||'Lucas')}! <span class="wave">👋</span>`:route[0]
-  return `<div class="mobile-top">${logo}<div class="row">${s.user?'':button('login','Entrar','','text')+button('register','Criar conta','','soft')}
+  return `<div class="mobile-top">${logo}<div class="row">${s.user?'':button('login','Entrar','','text')+button('register','Criar conta','','soft')}${themeButton()}
     <button class="user-button" data-action="profile" aria-label="Minha conta">${avatar()}</button></div></div>
   <header><div class="title"><h1>${title}</h1><p>${home?longDate(s.today):route[3]}</p></div>
     <div class="tools">
     ${s.page==='treino'?'':`<button class="gym-select" data-action="gyms" aria-label="Selecionar academia">
       ${icon('map-pin',18)}<b>${esc(gym()?.name||'Escolher academia')}</b>${icon('chevron-down',16)}</button>`}
-    <button class="user-button" data-action="profile" aria-label="Minha conta">${avatar()}${icon('chevron-down',16)}</button>
+    ${themeButton()}<button class="user-button" data-action="profile" aria-label="Minha conta">${avatar()}${icon('chevron-down',16)}</button>
     </div></header>`
 }
 function render(){
+  stopRanking()
   const route=routes[s.page]
-  document.title=route[0]+' • Liftly'
+  document.title=route[0]+' • TREIMOC'
   $('#app').innerHTML=navigation()+`<main><div class="content">${header()}
     ${s.data.active&&!['treino','inicio'].includes(s.page)?`<a class="continue" href="#treino">${icon('timer')} Continuar treino · ${esc(s.data.active.name)} ${icon('arrow-right',18)}</a>`:''}
     <div id="page">${route[2]()}</div></div></main>`
   if(s.page==='ranking')loadRanking()
-  if(s.page==='treino'){runner.updateClock();runner.updateCounter()}
+  if(s.page==='treino'){runner.initRest();runner.updateClock();runner.updateCounter()}
 }
 function go(page,replace=false){
   if(!Object.hasOwn(routes,page))page='inicio'
@@ -94,6 +105,10 @@ async function act(action,id,el) {
     case 'closeGif':return el.closest('dialog').close()
     case 'gif':return gif(id)
     case 'profile':return profile()
+    case 'pickPhoto':return $('#photoInput').click()
+    case 'savePhoto':return savePhoto(croppedPhoto())
+    case 'removePhoto':return confirmDialog('Remover foto?','Sua foto deixará de aparecer na conta e nos rankings.','confirmRemovePhoto','Remover','',true)
+    case 'confirmRemovePhoto':return savePhoto(null)
     case 'login':case 'register':return auth(action)
     case 'password':{
       const input=$('#auth [name=password]')
@@ -104,12 +119,16 @@ async function act(action,id,el) {
       el.setAttribute('aria-label',el.title)
       return
     }
-    case 'logout':
+    case 'logout':{
       await flushed()
-      await api('logout',{})
+      const result=await api('logout',{})
       setAccount({user:null})
+      accountChanged()
       go('inicio',true)
-      return auth('login')
+      auth('login')
+      if(result.offline)$('#modal .error').textContent='O acesso local foi encerrado. Sem conexão para confirmar a revogação no servidor.'
+      return
+    }
     case 'reset':return confirmDialog('Restaurar demonstração?','Suas alterações nos dados de exemplo serão removidas.','confirmReset','Restaurar','',true)
     case 'confirmReset':resetDemo();return go('inicio')
     case 'newGym':case 'renameGym':return plans.gymForm(id)
@@ -152,10 +171,13 @@ async function act(action,id,el) {
       return refreshPlan()
     }
     case 'start':case 'resume':await runner.start();return go('treino')
+    case 'restToggle':return runner.actRest('toggle')
+    case 'restReset':return runner.actRest('reset')
     case 'checkSet':return runner.recordSeries(el)
-    case 'moreSets':case 'lessSets':await runner.resizeSets(+id,action==='moreSets'?1:-1);return render()
+    case 'moreSets':case 'lessSets':return runner.resizeSets(+id,action==='moreSets'?1:-1)
+    case 'planPlus':case 'planMinus':return plans.stepCount(el,action==='planPlus'?1:-1)
     case 'discard':return confirmDialog('Descartar treino?','As séries deste treino em andamento serão apagadas.','discardConfirmed','Descartar','',true)
-    case 'discardConfirmed':await save(d=>d.active=null);return go('inicio')
+    case 'discardConfirmed':await save(d=>d.active=null);runner.clearRest();return go('inicio')
     case 'finish':return runner.finishDialog()
     case 'confirmFinish':await runner.finish();return go('inicio')
     case 'session':return runner.sessionInfo(id)
@@ -171,6 +193,7 @@ async function act(action,id,el) {
       closeModal();render();return toast('Pesagem removida')
     case 'moreHistory':s.historyLimit+=15;return render()
     case 'rankType':s.rankType=id;return render()
+    case 'expandRank':return showRanks(undefined,id)
     case 'retryRanking':return loadRanking()
   }
 }
@@ -185,7 +208,9 @@ async function handleForm(form) {
         return
       }
       setAccount(result)
+      accountChanged()
       go('inicio',true)
+      loadPhoto()
       promptGym()
       if(!registration&&gym())toast('Sessão iniciada')
       break
@@ -214,12 +239,18 @@ document.addEventListener('input',e=>{
 })
 document.addEventListener('change',e=>{
   const el=e.target
+  if(el.id==='photoInput'&&el.files[0]){
+    const file=el.files[0]
+    el.value=''
+    openCrop(file).catch(alertError)
+  }
   if(el.id==='exercise'){s.exercise=el.value;$('#progress').innerHTML=progress()}
   if(el.id==='period'){s.period=+el.value;$('#progress').innerHTML=progress()}
   if(el.id==='muscle'){s.muscle=el.value;filterResults()}
-  if(el.id==='rankExercise'){s.rankExercise=el.value;render()}
+  if(el.id==='rankExercise')showRanks(el.value)
   if(el.id==='historyGym'){s.historyGym=el.value;s.historyLimit=15;render()}
-  if(el.closest('#series'))runner.recordSeries().catch(alertError)
+  if(el.closest('#series')&&el.name==='workSets') runner.resizeSets(+el.dataset.i,0,el).catch(alertError)
+  else if(el.closest('#series'))runner.recordSeries().catch(alertError)
   if(el.closest('#weightForm')&&el.name==='date'){
     const existing=s.data.weights.find(w=>w.date===el.value)
     $('#weight-hint').textContent=existing?'Já existe uma pesagem nesse dia. Salvar substitui o valor.':'O peso corporal vale para todas as academias.'
@@ -243,6 +274,34 @@ document.addEventListener('click',e=>{
 $('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))closeModal()})
 $('#modal').addEventListener('close',()=>{
   if(s.page==='treinos'&&s.draft&&!$('#planForm')&&!$('#modal').open)s.draft=null
+  if(!$('#modal').open)$('#modal').replaceChildren()
+})
+// A troca de conta invalida também as telas abertas nas outras abas, sem
+// transmitir fotos, tokens, credenciais ou dados pessoais no evento.
+const accountKey='treimoc.account-change'
+function accountChanged(){
+  try {localStorage.setItem(accountKey,uid())}catch{}
+}
+function clearPrivateView(){
+  document.querySelectorAll('dialog[open]').forEach(el=>el.close())
+  $('#app').replaceChildren()
+  stopRanking()
+}
+window.addEventListener('storage',e=>{
+  if(e.key!==accountKey&&e.key!==null)return
+  clearPrivateView()
+  location.reload()
+})
+window.addEventListener('pageshow',e=>{
+  if(e.persisted){clearPrivateView();location.reload()}
+})
+window.addEventListener('session-expired',()=>{
+  clearPrivateView()
+  setAccount({user:null})
+  accountChanged()
+  go('inicio',true)
+  auth('login')
+  $('#modal .error').textContent='Sua sessão expirou. Entre novamente.'
 })
 window.addEventListener('hashchange',()=>{if(s.data)go(location.hash.slice(1),true)})
 function checkDay(){
@@ -259,14 +318,15 @@ async function boot(){
   s.index=new Map(catalog.map(x=>[x.id,x]))
   setAccount(account)
   go(location.hash.slice(1)||'inicio',true)
+  loadPhoto()
   promptGym()
   if(!account.user && (account.confirmed || account.confirmationError)) {
     auth('login')
     $('#auth').insertAdjacentHTML('afterbegin',account.confirmed?'<p>E-mail confirmado. Entre com sua senha.</p>':'<p>Link inválido ou expirado. Confira seu e-mail.</p>')
   }
-  setInterval(runner.updateClock,1000)
+  setInterval(runner.updateClock,250)
   setInterval(checkDay,15000)
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay()})
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkDay();runner.updateClock()}})
 }
 boot().catch(e=>{
   console.error(e)

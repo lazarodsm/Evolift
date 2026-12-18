@@ -1,0 +1,55 @@
+.photo-crop #cropHint {
+  margin: 0 auto 20px;
+  max-width: 40ch;
+  font-size: 13px;
+  text-align: center;
+}
+#cropCanvas {
+  display: block;
+  width: min(94%, 300px, 42dvh);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin: 0 auto;
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px var(--soft);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#cropCanvas:active { cursor: grabbing }
+.crop-zoom, .crop-tools {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+}
+.crop-zoom { margin: 17px auto 0; max-width: 350px }
+.crop-zoom .square {
+  width: 44px;
+  height: 44px;
+  color: var(--primary);
+  border-radius: 50%;
+  background: var(--soft);
+}
+#cropZoom {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--primary);
+}
+.crop-tools { margin-top: 4px }
+.crop-tools .btn { gap: 6px; min-height: 44px; font-size: 13px; padding: 6px 10px }
+.photo-crop .form-foot { margin-top: 12px; padding-top: 18px; border-top: 1px solid var(--line) }
+.photo-crop .form-foot .btn { flex: 1 1 auto; min-height: 44px }
+@media (max-height: 670px) {
+  .photo-crop .modal-head { padding-block: 10px }
+  .photo-crop #cropHint { margin-bottom: 14px }
+  #cropCanvas { width: min(92%, 34dvh) }
+  .crop-zoom { margin-top: 12px }
+  .crop-tools { margin-top: 0 }
+  .photo-crop .form-foot { margin-top: 5px; padding-top: 10px }
+}

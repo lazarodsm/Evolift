@@ -31,13 +31,14 @@ export function volume(session) {
   return kg
 }
 
-export function metrics(data, gymId, exerciseId, isoToday, periodDays) {
+export const variation=ex=>ex.id+'|'+(ex.unilateral?'1':'0')
+export function metrics(data, gymId, exerciseId, isoToday, periodDays, unilateral) {
   const start = shiftDate(isoToday, 1 - periodDays)
   const inRange = date => date >= start && date <= isoToday
   const peaks = new Map()
   for (const { date, gymId: gym, exercises } of data.sessions) {
     if (!inRange(date) || (gymId != null && gymId !== gym)) continue
-    const exercise = exercises.find(item => item.id === exerciseId)
+    const exercise = exercises.find(item => item.id === exerciseId && (unilateral===undefined||item.unilateral===unilateral))
     if (!exercise) continue
     // A série mais pesada pode ser diferente da série com mais repetições.
     const peak = peaks.get(date) ?? { kg: 0, reps: 0 }

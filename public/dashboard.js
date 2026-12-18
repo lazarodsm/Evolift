@@ -1,5 +1,5 @@
 import {state as s,gym,exercise,esc,icon,ib,button,option,selector,nothing,todayDay,format,count,shortDate,dateLabel,longDate,gymName,weekdays} from './core.js'
-import {weekDates,weeklyDays,volume,metrics,shiftDate} from './stats.js'
+import {weekDates,weeklyDays,volume,metrics,shiftDate,variation} from './stats.js'
 
 const points = (d)=>d.exercises.reduce((sum,x)=>sum+(Array.isArray(x.sets)?x.sets.length:x.sets),0)
 function todayCard(){
@@ -90,15 +90,21 @@ function metricCard(k,title,ico,data,unit) {
 export function progress(){
   const g=gym()
   const list=[...new Set([
-    ...s.data.sessions.filter(p=>p.gymId===g?.id).reverse().flatMap(p=>p.exercises.map(x=>x.id)),
-    ...Object.values(g?.plans||{}).flatMap(p=>p.exercises.map(x=>x.id))
+    ...s.data.sessions.filter(p=>p.gymId===g?.id).reverse().flatMap(p=>p.exercises.map(variation)),
+    ...Object.values(g?.plans||{}).flatMap(p=>p.exercises.map(variation))
   ])]
-  if(!list.includes(s.exercise)) s.exercise=list.includes('supino-reto')?'supino-reto':list[0]
-  list.sort((a,b)=>exercise(a).name.localeCompare(exercise(b).name))
-  const m=metrics(s.data,g?.id||'none',s.exercise,s.today,s.period)
+  if(!list.includes(s.exercise)) s.exercise=list.find(v=>v.startsWith('supino-reto|'))||list[0]
+  const label=v=>{
+    const [id,mode]=v.split('|')
+    const both=list.includes(id+'|'+(mode==='1'?'0':'1'))
+    return exercise(id).name+(mode==='1'?' · Unilateral':both?' · Bilateral':'')
+  }
+  list.sort((a,b)=>label(a).localeCompare(label(b)))
+  const [id,mode]=s.exercise?.split('|')||[]
+  const m=metrics(s.data,g?.id||'none',id,s.today,s.period,mode==='1')
   return `<div class="section-heading"><h2>Meu progresso</h2>
     <div class="filters">
-    ${list.length?selector('exercise','Exercício',list.map(id=>option(id,exercise(id).name,s.exercise)).join(''),'dumbbell','exercise-filter'):''}
+    ${list.length?selector('exercise','Exercício',list.map(v=>option(v,label(v),s.exercise)).join(''),'dumbbell','exercise-filter'):''}
     ${selector('period','Período',[7,30,90,180,365].map(v=>option(v,'Últimos '+v+' dias',s.period)).join(''),'calendar-days')}
     </div></div>
     <div class="charts">

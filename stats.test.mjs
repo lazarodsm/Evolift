@@ -72,6 +72,18 @@ test('todas as academias combinam máximos independentes, sem somar as repetiç�
   })
 })
 
+test('carga e repetições separam remada unilateral da bilateral no mesmo dia', () => {
+  const day = '2026-01-04'
+  const bilateral = session(day, 'A', 'remada', [140, 6])
+  bilateral.exercises[0].unilateral = false
+  const records = { sessions: [bilateral, session(day, 'A', 'remada', [50, 10])], weights: [] }
+  for (const [oneSide, kg, reps] of [[true, 50, 10], [false, 140, 6]]) {
+    const result = metrics(records, 'A', 'remada', day, 1, oneSide)
+    assert.equal(result.load[0].value, kg)
+    assert.equal(result.reps[0].value, reps)
+  }
+})
+
 test('sem treinos, o peso corporal continua visível mesmo sem academia correspondente', () => {
   assert.deepEqual(metrics(data, 'C', 'remada', '2026-01-02', 1), {
     load: [], reps: [], body: [{ date: '2026-01-02', value: 71.2 }]

@@ -1,5 +1,5 @@
 {
-  "name": "liftly",
+  "name": "treimoc",
   "private": true,
   "type": "module",
   "engines": { "node": ">=24.2.0" },

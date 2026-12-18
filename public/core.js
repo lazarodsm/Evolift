@@ -5,7 +5,7 @@ import {cloudApi} from './cloud.js'
 
 export const state = {
   user:null, revision:0, data:null, today:dateKey(), catalog:[], index:new Map(), page:'inicio',
-  exercise:null, period:30, rankExercise:'supino-reto', rankType:'weight', day:new Date().getDay(),
+  exercise:null, period:30, photo:null, rankType:'weight', day:new Date().getDay(),
   filter:'', muscle:'', draft:null, historyGym:'', historyLimit:15
 }
 const sampleKey = 'liftly-sample-v1'
@@ -60,7 +60,7 @@ export function setAccount({user,data,revision}) {
   state.data=data
   state.day=todayDay()
   state.exercise=null
-  state.rankExercise='supino-reto'
+  state.photo=null
   state.rankType='weight'
   state.draft=null
   state.historyGym=''
@@ -72,13 +72,14 @@ export function setAccount({user,data,revision}) {
 // cannot replace the last committed data in the rest of the interface.
 let queue=Promise.resolve()
 export function save(edit) {
-  const owner=state.user?.id
+  const owner=state.user
   const task=queue.then(async ()=>{
-    if(owner!==state.user?.id) throw new Error('A conta mudou. Entre novamente.')
+    if(owner!==state.user) throw new Error('A conta mudou. Entre novamente.')
     const data=structuredClone(state.data)
     edit(data)
     if(state.user) {
       const r=await api('data',{userId:state.user.id,revision:state.revision,data},'PUT')
+      if(owner!==state.user)throw new Error('A conta mudou. Entre novamente.')
       state.revision=r.revision
     } else localStorage.setItem(sampleKey,JSON.stringify(data))
     state.data=data
@@ -90,7 +91,11 @@ export const flushed=()=>queue
 export function resetDemo() {localStorage.removeItem(sampleKey);setAccount({user:null})}
 export function alertError(e) {
   console.error(e)
-  if(state.user && (e.status===409 || e.status===401)) {
+  if(state.user && e.status===401) {
+    window.dispatchEvent(new Event('session-expired'))
+    return
+  }
+  if(state.user && e.status===409) {
     modal('Sincronizar conta',`<p>${esc(e.message)} A última alteração não foi salva.</p>${footer(button('reload','Recarregar','refresh-ccw'))}`)
     return
   }

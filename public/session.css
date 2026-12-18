@@ -1,0 +1,146 @@
+/* Controles compartilhados do plano e do treino */
+.sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.theme-switch,.series-stepper,.rest-bar,.rest-controls,.rest-title,.exercise-status,.work-counter,.warmup{display:flex;align-items:center}
+.theme-switch{justify-content:center;flex-shrink:0;color:var(--muted);border:1px solid var(--line);width:44px;height:44px;background:var(--surface);border-radius:13px}
+.theme-switch:hover{color:var(--primary);background:var(--soft)}
+[data-theme=dark] .theme-switch .i-moon,[data-theme=light] .theme-switch .i-sun{display:none}
+[data-theme=dark] .theme-switch{color:#ffc868}
+.tools{gap:15px}
+.tools .user-button{margin-left:6px}
+.mobile-top .theme-switch{border:none;background:transparent}
+.series-stepper{background:var(--surface-raised);border:1px solid var(--line);border-radius:13px;flex-shrink:0}
+.series-stepper .square{height:42px;width:42px;color:var(--primary)}
+.series-stepper .square:disabled{color:var(--muted);cursor:default;opacity:.48}
+.series-stepper>.square .ic{stroke-width:2.4}
+.series-stepper select,.fields .series-stepper input[type=number]{
+  color:var(--ink);font:650 16px Inter,sans-serif;margin:0;width:42px;height:42px;
+  padding:0;text-align:center;text-align-last:center;cursor:pointer;appearance:none;border:0;
+  border-radius:9px;background:var(--surface);box-shadow:0 1px 3px #11122210
+}
+.fields .series-stepper input[type=number]{cursor:text}
+.series-stepper select option{color:var(--ink);background:var(--surface)}
+.plan-quantity{display:grid;gap:6px}
+.edit-row .fields{grid-template-columns:128px 1fr 1.25fr 1fr}
+.edit-row .fields>.toggle{padding-bottom:11px}
+.edit-row .fields>label>input[type=number]{height:44px}
+.edit-row{grid-template-columns:auto minmax(0,1fr) minmax(408px,45%) 72px}
+@container(max-width:810px){
+  .edit-row{grid-template-columns:auto minmax(0,1fr) auto;gap:12px}
+  .edit-row>.fields{grid-column:1/-1;grid-row:2}
+}
+@container(max-width:425px){
+  .edit-row .fields{grid-template-columns:1fr 1.15fr 1fr;gap:12px}
+  .edit-row .plan-quantity{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+  .plan-quantity label{font-size:14px;text-align:left;font-weight:600}
+  .edit-row .fields>.toggle{grid-column:auto;display:flex;flex-direction:column-reverse;gap:16px;padding:0 0 10px}
+  .edit-row .fields label{font-size:12px}
+  .edit-row .fields .plan-quantity label{font-size:13px}
+  .plan-row>span{white-space:normal}
+}
+/* A barra de descanso é independente da duração e do progresso do treino. */
+.rest-bar{
+  position:sticky;top:max(8px,env(safe-area-inset-top));z-index:4;margin-bottom:14px;
+  gap:18px;padding:13px 18px;background:linear-gradient(116deg,#30214f,#211937 74%);
+  color:#fff;border:1px solid #69509677;border-radius:17px;box-shadow:0 5px 16px #17093417
+}
+[data-theme=dark] .rest-bar{background:linear-gradient(105deg,#39275e,#282040);border-color:#5b4385}
+.rest-title{gap:9px;color:#d6c7fa;font-weight:550}
+.rest-bar.running .rest-title .ic{color:#63f0c5}
+#restTime{font-weight:690;font-size:28px;font-variant-numeric:tabular-nums;letter-spacing:-.035em;line-height:1.1}
+.rest-controls{margin-left:auto;gap:10px}
+.rest-controls .btn{height:44px;border:0;background:#fff;color:#452499;min-width:122px;font-weight:660}
+.rest-controls .btn:hover{background:#f3ecff}
+.rest-controls .ic{stroke-width:2.3}
+.rest-controls .i-pause{fill:currentColor}
+.rest-controls .rest-reset{width:44px;height:44px;border-radius:12px;background:#ffffff15;color:white;border:1px solid #ffffff28}
+.rest-controls .rest-reset:hover{background:#ffffff24;color:#fff}
+.warmup{color:var(--muted);font-size:13px;gap:8px;line-height:1.44;margin:0 3px 16px}
+.warmup .ic{color:var(--primary)}
+.runner .active-card{padding-bottom:17px}
+.runner .active-head{border:none;padding-bottom:0}
+.active-head .square{height:44px;width:44px;border-radius:13px}
+.work-counter{gap:8px;justify-content:space-between;padding:14px 0;margin-top:14px;border-top:1px solid var(--line)}
+.work-counter b{font-size:14px;letter-spacing:-.02em}
+.exercise-status{font-size:12px;color:var(--muted);gap:5px;font-weight:500;margin-top:2px}
+.exercise-status .ic{stroke-width:2.5}
+.runner .completed{border-color:color-mix(in srgb,var(--positive) 50%,var(--line))}
+.completed .exercise-status{font-weight:640;color:var(--positive)}
+.runner .set,.set-labels{display:grid;align-items:center;grid-template-columns:1fr 1.4fr 1.4fr 48px;gap:15px;text-align:center}
+.set-labels{color:var(--muted);font-size:12px;font-weight:530;margin-bottom:5px}
+.runner .set{padding:5px 8px;margin:2px -8px 0;scroll-margin-block:110px}
+.runner .set>span{padding:0;font-size:15px;font-variant-numeric:tabular-nums}
+.runner .set .tick{width:46px;height:46px;margin:0 auto;border-radius:13px;touch-action:manipulation;transition:none}
+.runner .set input[type=number]{margin:0;height:46px;border-radius:11px;font-size:16px;scroll-margin-block:120px}
+html[data-theme] .runner .set.done .tick{background:var(--positive);border-color:var(--positive);color:var(--surface)}
+html[data-theme] .runner .set.done{background:var(--positive-soft)}
+html[data-theme] .runner .set.done>span{color:var(--positive)}
+.runner .active-bar .timer{white-space:nowrap}
+@container(max-width:590px){
+  .active-bar .meter{height:6px}
+  .active-bar #counter{font-size:12px;line-height:1.45}
+  .runner .active-card{padding:15px}
+  .active-head .thumb{width:54px;height:54px}
+  .rest-bar{gap:4px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;padding:11px 12px 11px 16px}
+  .rest-title{font-size:12px;gap:5px;line-height:1.2}
+  .rest-title .ic{width:15px;height:15px}
+  .rest-controls{grid-area:1/2/3/3;gap:8px}
+  .rest-controls .btn{min-width:110px;gap:7px;height:46px;font-size:14px;padding:10px}
+  .rest-controls .rest-reset{height:46px;width:46px}
+  .rest-bar #restTime{font-size:25px}
+  .warmup{align-items:flex-start;font-size:12.5px}
+  .warmup .ic{margin-top:1px}
+  .runner .set,.set-labels{grid-template-columns:43px minmax(0,1.18fr) minmax(0,1fr) 46px;gap:10px}
+  .runner .set{padding:5px 7px;margin:2px -7px 0}
+  .work-counter{margin-top:12px;padding:11px 0 15px}
+  .work-counter b{font-size:13px}
+  .runner .between .btn,.active-bar .btn{min-height:44px}
+}
+@container(max-width:339px){
+  .runner .active-card{padding:12px}
+  .runner .set,.set-labels{grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 45px;gap:6px}
+  .runner .active-bar{padding:13px;gap:10px}
+  .active-bar .btn{padding-inline:9px;font-size:12px}
+  .rest-bar{padding-inline:11px}
+  .rest-bar #restTime{font-size:22px}
+  .rest-controls{gap:6px}
+  .rest-controls .btn{min-width:94px;font-size:13px;padding-inline:8px}
+  .series-stepper .square{width:39px}
+  .exercise-status{font-size:11px}
+}
+@media(max-width:760px){
+  body:has(.runner) header{display:none}
+  .mobile-top{padding-block:9px;margin-bottom:16px;gap:4px}
+  .mobile-top .row{flex-wrap:nowrap;gap:4px}
+  .mobile-top .btn{min-height:40px}
+  .mobile-top .theme-switch{width:40px}
+  .mobile-top .user-button{width:36px;height:42px;justify-content:center}
+  .mobile-top .avatar{width:34px;height:34px}
+  .mobile-top .brand{flex-shrink:0}
+  button,a,select{touch-action:manipulation}
+  .btn,.plan-card .btn,.form-foot .btn,.gym-card .btn{min-height:44px}
+  .modal-head .square,.edit-row .square,.plan-row .square{width:40px;height:42px}
+  .modal-head{padding-block:12px}
+  .mobile-top .text,.note .text{min-height:36px}
+  .edit-row .series-stepper .square{width:42px}
+  .plan-row .square{justify-self:end}
+  label input:not([type=checkbox]),label select,.search input[type=search]{font-size:16px;min-height:45px}
+  .plan-card .day-tabs button{touch-action:manipulation}
+  .runner .active-bar{margin-bottom:12px}
+  aside nav a{font-size:clamp(9px,2.54vw,12px);padding-block:7px}
+  aside nav a:nth-child(2) span:before{font-size:clamp(9px,2.54vw,12px)}
+  .add-weight{width:37px;height:37px}
+  .gym-select{min-height:42px;max-width:42vw}
+  .mobile-top .soft{font-weight:610}
+  .picker-footer .btn{min-height:45px}
+}
+@media(max-width:370px){
+  .mobile-top .brand{font-size:21px}
+  .mobile-top .brand img{width:27px;height:27px}
+  .mobile-top .row{gap:2px}
+  .mobile-top .user-button,.mobile-top .theme-switch{width:34px}
+  .mobile-top .btn{padding-inline:6px;font-size:11.5px}
+  .runner .work-counter>div:first-child{max-width:142px}
+}
+@media(max-height:500px){
+  .rest-bar{position:static}
+}

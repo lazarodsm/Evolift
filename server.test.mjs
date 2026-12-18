@@ -1,12 +1,14 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { once } from 'node:events'
+import { readFileSync } from 'node:fs'
 import { createApp } from './server.mjs'
 
 const ana = { name: 'Ana', email: 'ana@example.org', password: 'senha-de-teste' }
 const bia = { ...ana, name: 'Bia', email: 'bia@example.org' }
 const empty = { gyms: [], weights: [], sessions: [], active: null, selected: null }
-const ranking = '/api/ranking?exercise=supino&date=2024-03-03'
+const weekly = '/api/weekly?date=2024-03-03'
+const groups = '/api/shared-rankings'
 
 async function setup(t) {
   const app = createApp({ filename: ':memory:' })
@@ -18,7 +20,7 @@ async function setup(t) {
     let cookie = ''
     async function request(path, data, status = 200) {
       const res = await fetch(url + path, {
-        method: data == null ? 'GET' : path === '/api/data' ? 'PUT' : 'POST',
+        method: data == null ? 'GET' : ['/api/data', '/api/avatar'].includes(path) ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json', cookie },
         body: data == null ? undefined : JSON.stringify(data)
       })
@@ -72,7 +74,7 @@ test('cadastro, autenticação, revogação de sessão e proteção de dados', a
   const { url, client } = await setup(t)
   const a = client()
   assert.deepEqual(await a.request('/api/me'), { user: null })
-  await a.request(ranking, null, 401)
+  await a.request(weekly, null, 401)
   await a.save(empty, 0, 401)
   await a.request('/api/register', { ...ana, password: 'curta' }, 400)
   await a.request('/api/register', { ...ana, email: 'sem-arroba' }, 400)
@@ -125,7 +127,9 @@ test('ranking por melhor série histórica e dias únicos de segunda a domingo',
   const b = client()
   await a.register(ana)
   await b.register(bia)
-  assert.deepEqual(await a.request(ranking), { weight: [], weekly: [] })
+  await a.request('/api/ranking?exercise=supino&date=2024-03-03', null, 404)
+  assert.deepEqual(await a.request(weekly), { weekly: [] })
+  assert.deepEqual(await a.request(groups), { groups: [] })
   const data = fixture()
   data.sessions.push(
     session('s2', '2024-02-26', 10), // Mesmo dia que s1.
@@ -134,20 +138,107 @@ test('ranking por melhor série histórica e dias únicos de segunda a domingo',
     session('s5', '2024-03-04', 50, 8, 'remada') // Segunda da próxima semana.
   )
   await a.save(data)
-  await b.save({ ...empty, sessions: [session('other', '2024-02-29', 50.5)] })
-  const expected = {
-    weight: [{ id: 2, name: 'Bia', kg: 50.5 }, { id: 1, name: 'Ana', kg: 48 }],
-    weekly: [{ id: 1, name: 'Ana', days: 2 }, { id: 2, name: 'Bia', days: 1 }]
-  }
-  assert.deepEqual(await a.request(ranking), expected)
-  assert.deepEqual(await b.request(ranking.replace('2024-03-03', '2024-02-26')), expected)
-  assert.deepEqual(await a.request('/api/ranking?exercise=remada&date=2024-03-04'), {
-    weight: [{ id: 1, name: 'Ana', kg: 50 }], weekly: [{ id: 1, name: 'Ana', days: 1 }]
+  await b.save(planned([false],[session('other', '2024-02-29', 50.5)]))
+  assert.deepEqual(await a.request(groups), { groups: [{
+    exercise: 'supino', unilateral: false,
+    athletes: [{ id: 2, name: 'Bia', kg: 50.5 }, { id: 1, name: 'Ana', kg: 48 }]
+  }] })
+  const expected = { weekly: [{ id: 1, name: 'Ana', days: 2 }, { id: 2, name: 'Bia', days: 1 }] }
+  assert.deepEqual(await a.request(weekly), expected)
+  assert.deepEqual(await b.request('/api/weekly?date=2024-02-26'), expected)
+  assert.deepEqual(await a.request('/api/weekly?date=2024-03-04'), {
+    weekly: [{ id: 1, name: 'Ana', days: 1 }]
   })
   await a.save(empty, 1)
-  assert.deepEqual(await b.request(ranking), {
-    weight: [{ id: 2, name: 'Bia', kg: 50.5 }], weekly: [{ id: 2, name: 'Bia', days: 1 }]
-  })
+  assert.deepEqual(await b.request(weekly), { weekly: [{ id: 2, name: 'Bia', days: 1 }] })
+  assert.deepEqual(await b.request(groups), { groups: [] })
+})
+
+const photo = 'data:image/jpeg;base64,' + readFileSync(new URL('./public/assets/perfil.jpg', import.meta.url)).toString('base64')
+const photos = '/api/rank-photos?ids=1,2'
+
+test('foto privada, JPEG canônico, conta correta e exibição no ranking', async t => {
+  const { client } = await setup(t)
+  const a = client()
+  const b = client()
+  for (const path of ['/api/avatar', photos, groups, weekly]) await a.request(path, null, 401)
+  await a.request('/api/avatar', { userId: 1, photo }, 401)
+  const original = await a.register(ana)
+  await b.register(bia)
+  assert.deepEqual(await a.request('/api/avatar'), { photo: null })
+  for (const invalid of [
+    undefined, '', 1, 'data:image/svg+xml;base64,QUJD', 'data:image/jpeg;base64,QUJD',
+    photo + '\n', photo + '!', 'data:image/jpeg;base64,' + 'A'.repeat(349536)
+  ]) await a.request('/api/avatar', { userId: 1, photo: invalid }, 400)
+  assert.deepEqual(await a.request('/api/avatar', { userId: 1, photo }), { photo })
+  await b.request('/api/avatar', { userId: 1, photo: null }, 409)
+  await b.request('/api/avatar', { userId: 1, photo }, 409)
+  assert.deepEqual(await b.request('/api/avatar'), { photo: null })
+  assert.deepEqual(await b.request(photos), { photos: {} })
+  assert.deepEqual(await a.request('/api/me'), original)
+  await a.request('/api/logout', {})
+  await a.request('/api/login', ana)
+  assert.deepEqual(await a.request('/api/avatar'), { photo })
+  await a.save(fixture())
+  assert.deepEqual(await b.request(photos), { photos: { 1: photo } })
+  assert.ok(!JSON.stringify(await b.request(weekly)).includes('data:image'))
+  await b.request('/api/rank-photos?ids=' + Array(21).fill(1).join(','), null, 400)
+  await b.request('/api/rank-photos?ids=1,abc', null, 400)
+  await a.save(empty, 1)
+  assert.deepEqual(await b.request(photos), { photos: {} })
+  assert.deepEqual(await a.request('/api/avatar', { userId: 1, photo: null }), { photo: null })
+  assert.deepEqual(await a.request('/api/avatar'), { photo: null })
+})
+
+function planned(modes, sessions = [], exclusive = 'remada') {
+  const gyms = ['g1','g2'].map(id => ({
+    id, name: 'Academia ' + id, plans: Object.fromEntries(modes.map((unilateral, day) => [day, {
+      name: 'Treino privado', exercises: ['supino',exclusive].map(exercise => ({
+        id: exercise, unilateral, sets: 3, kg: 100, reps: 15
+      }))
+    }]))
+  }))
+  return { ...empty, gyms, sessions }
+}
+
+function lift(id, kg, unilateral) {
+  const s = session(id, '2024-03-03', kg)
+  s.exercises[0].unilateral = unilateral
+  return s
+}
+
+test('grupos recíprocos por exercício e modalidade nas fichas atuais, mesmo sem histórico', async t => {
+  const { client } = await setup(t)
+  const a = client(), b = client(), c = client()
+  await a.register(ana)
+  await b.register(bia)
+  await c.register({ ...ana, name: 'Caio', email: 'caio@example.org' })
+  const kgA = kg => ({ id: 1, name: 'Ana', kg })
+  const kgB = kg => ({ id: 2, name: 'Bia', kg })
+  const group = (unilateral, ...athletes) => ({ exercise: 'supino', unilateral, athletes })
+  const none = { groups: [] }
+  await a.save(planned([false,false], [lift('a1',50,false)]))
+  await b.save(planned([true,true], [lift('b1',50,true)], 'agachamento'))
+  assert.deepEqual(await a.request(groups), none)
+  assert.deepEqual(await b.request(groups), none)
+  await a.save(planned([false,true], [lift('a2',99,false),lift('a3',33,true)]), 1)
+  const onlyOne = { groups: [group(true,kgB(50),kgA(33))] }
+  assert.deepEqual(await a.request(groups), onlyOne)
+  assert.deepEqual(await b.request(groups), onlyOne)
+  assert.deepEqual(await c.request(groups), none)
+  await b.save(planned([true,false], [lift('b1',50,true)], 'agachamento'), 1)
+  const both = { groups: [group(false,kgA(99),kgB(null)),group(true,kgB(50),kgA(33))] }
+  assert.deepEqual(await a.request(groups), both)
+  assert.deepEqual(await b.request(groups), both)
+  await b.save(planned([true], [], 'agachamento'), 2)
+  await b.request('/api/avatar', { userId: 2, photo })
+  assert.deepEqual(await a.request(photos), { photos: { 2: photo } })
+  assert.deepEqual(await c.request(photos), { photos: {} })
+  await a.save(planned([false], [lift('a2',99,false),lift('a3',33,true)]), 2)
+  assert.deepEqual(await a.request(photos), { photos: {} })
+  assert.deepEqual(await b.request(groups), none)
+  await a.save(planned([true]), 3)
+  assert.deepEqual(await b.request(groups), { groups: [group(true,kgA(null),kgB(null))] })
 })
 
 test('rejeita dados inconsistentes sem alterar o perfil ou o ranking', async t => {
@@ -173,7 +264,8 @@ test('rejeita dados inconsistentes sem alterar o perfil ou o ranking', async t =
     await a.save(data, 0, 400)
   }
   assert.deepEqual((await a.request('/api/me')).data, empty)
-  assert.deepEqual(await a.request(ranking), { weight: [], weekly: [] })
+  assert.deepEqual(await a.request(weekly), { weekly: [] })
+  assert.deepEqual(await a.request(groups), { groups: [] })
 })
 
 test('arquivos estáticos e isolamento da pasta pública', async t => {

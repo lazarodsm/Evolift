@@ -1,4 +1,4 @@
--- Liftly • instalação pelo SQL Editor do Supabase. Execute o arquivo inteiro.
+-- TREIMOC • instalação pelo SQL Editor do Supabase. Execute o arquivo inteiro.
 -- Mantenha liftly_private fora dos schemas expostos pela Data API.
 -- Pode ser executado novamente. Nenhuma conta ou ficha é apagada.
 begin;
@@ -36,8 +36,7 @@ create policy own_profile on liftly_private.profiles for all to authenticated
   with check ((select auth.uid()) = owner_id and (select auth.jwt()->>'is_anonymous') is distinct from 'true');
 
 drop policy if exists read_scores on liftly_private.scores;
-create policy read_scores on liftly_private.scores for select to authenticated
-  using ((select auth.uid()) is not null and (select auth.jwt()->>'is_anonymous') is distinct from 'true');
+-- Só o titular pode ler as pontuações brutas. Os rankings filtrados ficam em shared-rankings.sql.
 drop policy if exists own_scores on liftly_private.scores;
 create policy own_scores on liftly_private.scores for all to authenticated
   using (athlete_id in (select p.athlete_id from liftly_private.profiles p where p.owner_id = (select auth.uid())))
@@ -246,9 +245,9 @@ end $$;
 
 revoke execute on all functions in schema liftly_private from public, anon;
 grant execute on all functions in schema liftly_private to authenticated;
-revoke execute on function public.liftly_me(), public.liftly_save(uuid,int,jsonb), public.liftly_ranking(text,text)
-  from public, anon;
-grant execute on function public.liftly_me(), public.liftly_save(uuid,int,jsonb), public.liftly_ranking(text,text)
-  to authenticated;
+revoke execute on function public.liftly_me(), public.liftly_save(uuid,int,jsonb) from public, anon;
+grant execute on function public.liftly_me(), public.liftly_save(uuid,int,jsonb) to authenticated;
+-- A RPC antiga reunia modalidades diferentes. Reaplicar este script não deve reativá-la.
+revoke execute on function public.liftly_ranking(text,text) from public, anon, authenticated, service_role;
 notify pgrst, 'reload schema';
 commit;

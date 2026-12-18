@@ -89,6 +89,20 @@ function boolean(value) {
   return value
 }
 
+const jpegPrefix = 'data:image/jpeg;base64,'
+const avatarURL = bytes => bytes ? jpegPrefix + Buffer.from(bytes).toString('base64') : null
+
+function avatarBytes(photo) {
+  if (photo === null) return null
+  const invalid = 'Envie uma foto JPEG válida de até 256 KiB.'
+  check(typeof photo === 'string' && photo.length <= 350000 && photo.startsWith(jpegPrefix), invalid)
+  const bytes = Buffer.from(photo.slice(jpegPrefix.length), 'base64')
+  check(bytes.length >= 32 && bytes.length <= 262144 && avatarURL(bytes) === photo &&
+    bytes.readUIntBE(0, 3) === 0xffd8ff && bytes.includes(Buffer.from([0xff, 0xda])) &&
+    bytes.readUInt16BE(bytes.length - 2) === 0xffd9, invalid)
+  return bytes
+}
+
 function items(values, min, max, label, transform, unique) {
   check(Array.isArray(values) && values.length >= min && values.length <= max,
     `Informe de ${min} a ${max} ${label}.`)
@@ -174,12 +188,11 @@ function storage(filename) {
       token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       expires INTEGER NOT NULL
     ) STRICT;
-    CREATE INDEX IF NOT EXISTS login_expiry ON logins(expires);
-    CREATE TABLE IF NOT EXISTS records (
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      exercise TEXT NOT NULL, kg REAL NOT NULL, PRIMARY KEY (user_id, exercise)
+    CREATE TABLE IF NOT EXISTS avatars (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      jpeg BLOB NOT NULL CHECK (length(jpeg) BETWEEN 32 AND 262144)
     ) STRICT;
-    CREATE INDEX IF NOT EXISTS exercise_weight ON records(exercise, kg DESC);
+    CREATE INDEX IF NOT EXISTS login_expiry ON logins(expires);
     CREATE TABLE IF NOT EXISTS training_days (
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       date TEXT NOT NULL, PRIMARY KEY(user_id, date)
@@ -195,16 +208,48 @@ function storage(filename) {
   const removeExpired = query('DELETE FROM logins WHERE expires <= ?')
   const findToken = query('SELECT user_id FROM logins WHERE token_hash = ? AND expires > ?')
   const update = query('UPDATE users SET data = ?, revision = revision + 1 WHERE id = ? AND revision = ?')
-  const clearRecords = query('DELETE FROM records WHERE user_id = ?')
   const clearDays = query('DELETE FROM training_days WHERE user_id = ?')
-  const addRecord = query('INSERT INTO records VALUES (?,?,?)')
+  const getPhoto = query('SELECT jpeg FROM avatars WHERE user_id = ?')
+  const putPhoto = query('INSERT INTO avatars VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET jpeg=excluded.jpeg')
+  const removePhoto = query('DELETE FROM avatars WHERE user_id = ?')
+  // Deduplicar antes de contar impede que a segunda academia de uma pessoa
+  // conte como um segundo atleta. Modalidades diferentes formam grupos distintos.
+  const shared = `
+    WITH planned AS (
+      SELECT DISTINCT u.id, u.name, ex.value ->> 'id' AS exercise, ex.value ->> 'unilateral' AS unilateral
+      FROM users u, json_each(u.data, '$.gyms') gym, json_each(gym.value, '$.plans') plan,
+        json_each(plan.value, '$.exercises') ex
+    ), common AS (
+      SELECT exercise, unilateral FROM planned GROUP BY exercise, unilateral
+      HAVING COUNT(*) > 1 AND MAX(id = ?)
+    ), members AS (
+      SELECT p.* FROM planned p JOIN common USING(exercise, unilateral)
+    )`
+  const sharedLoads = query(shared + `,
+    peaks AS (
+      SELECT u.id, ex.value ->> 'id' AS exercise, ex.value ->> 'unilateral' AS unilateral,
+        MAX(series.value ->> 'kg') AS kg
+      FROM users u, json_each(u.data, '$.sessions') w, json_each(w.value, '$.exercises') ex,
+        json_each(ex.value, '$.sets') series
+      WHERE u.id IN (SELECT id FROM members)
+      GROUP BY u.id, exercise, unilateral
+    )
+    SELECT m.id, m.name, m.exercise, m.unilateral, p.kg
+    FROM members m LEFT JOIN peaks p USING(id, exercise, unilateral)
+    ORDER BY m.exercise, m.unilateral, p.kg DESC NULLS LAST, m.name, m.id`)
+  const rankPhotos = query(shared + `
+    SELECT user_id, jpeg FROM avatars a WHERE a.user_id IN (SELECT value FROM json_each(?))
+    AND (EXISTS (SELECT 1 FROM training_days d WHERE d.user_id = a.user_id)
+      OR a.user_id IN (SELECT id FROM members))`)
   const addDay = query('INSERT INTO training_days VALUES (?,?)')
-  const byWeight = query(`
-    SELECT u.id, u.name, r.kg FROM records r JOIN users u ON u.id = r.user_id
-    WHERE r.exercise = ? ORDER BY r.kg DESC, u.id`)
   const byDays = query(`
     SELECT u.id, u.name, COUNT(*) AS days FROM training_days d JOIN users u ON u.id = d.user_id
     WHERE d.date >= ? AND d.date < ? GROUP BY u.id ORDER BY days DESC, u.id`)
+  function week(today) {
+    const offset = (new Date(today).getUTCDay() + 6) % 7
+    const monday = Date.parse(today) - offset * day
+    return byDays.all(isoDate(monday), isoDate(monday + 7 * day))
+  }
 
   return {
     close: () => db.close(),
@@ -220,6 +265,30 @@ function storage(filename) {
       setToken.run(key, userId, Date.now() + lifetime)
     },
     revoke: key => removeToken.run(key),
+    avatar(userId) {
+      return { photo: avatarURL(getPhoto.get(userId)?.jpeg) }
+    },
+    setAvatar(userId, photo) {
+      const bytes = avatarBytes(photo)
+      if (bytes) putPhoto.run(userId, bytes)
+      else removePhoto.run(userId)
+      return { photo }
+    },
+    rankPhotos(userId, ids) {
+      const rows = rankPhotos.all(userId, JSON.stringify(ids))
+      return { photos: Object.fromEntries(rows.map(row => [row.user_id, avatarURL(row.jpeg)])) }
+    },
+    sharedRankings(userId) {
+      const groups = []
+      for (const { exercise, unilateral, id, name, kg } of sharedLoads.all(userId)) {
+        const last = groups.at(-1)
+        if (last?.exercise !== exercise || last.unilateral !== Boolean(unilateral)) {
+          groups.push({ exercise, unilateral: Boolean(unilateral), athletes: [] })
+        }
+        groups.at(-1).athletes.push({ id, name, kg })
+      }
+      return { groups }
+    },
     profile(userId) {
       if (!userId) return { user: null }
       const { id, name, email, data, revision } = getUser.get(userId)
@@ -227,24 +296,13 @@ function storage(filename) {
     },
     save(userId, revision, data) {
       // Apenas séries concluídas contam. Um mesmo dia em duas academias vale um dia.
-      const days = new Set()
-      const records = new Map()
-      for (const session of data.sessions) {
-        days.add(session.date)
-        for (const ex of session.exercises) {
-          for (const set of ex.sets) {
-            if (!records.has(ex.id) || set.kg > records.get(ex.id)) records.set(ex.id, set.kg)
-          }
-        }
-      }
+      const days = new Set(data.sessions.map(session => session.date))
       const json = JSON.stringify(data)
       db.exec('BEGIN IMMEDIATE')
       try {
         check(update.run(json, userId, revision).changes,
           'Os dados foram alterados em outra aba ou dispositivo. Recarregue a página antes de continuar.', 409)
-        clearRecords.run(userId)
         clearDays.run(userId)
-        for (const [exercise, kg] of records) addRecord.run(userId, exercise, kg)
         for (const date of days) addDay.run(userId, date)
         db.exec('COMMIT')
         return { revision: revision + 1 }
@@ -253,11 +311,7 @@ function storage(filename) {
         throw error
       }
     },
-    ranking(exercise, today) {
-      const offset = (new Date(today).getUTCDay() + 6) % 7
-      const monday = Date.parse(today) - offset * day
-      return { weight: byWeight.all(exercise), weekly: byDays.all(isoDate(monday), isoDate(monday + 7 * day)) }
-    }
+    weekly: today => ({ weekly: week(today) })
   }
 }
 
@@ -324,6 +378,22 @@ function apiHandler(db, secure) {
 
     const userId = db.identify(key)
     check(userId, 'Entre novamente para continuar.', 401)
+    if (route === 'GET /api/avatar') return send(res, 200, db.avatar(userId))
+    if (route === 'PUT /api/avatar') {
+      const { userId: owner, photo } = await readJSON(req, 351000)
+      check(db.identify(key) === userId, 'Entre novamente para continuar.', 401)
+      check(owner === userId, 'Conta alterada. Recarregue a página para continuar.', 409)
+      return send(res, 200, db.setAvatar(userId, photo))
+    }
+    if (route === 'GET /api/rank-photos') {
+      const value = url.searchParams.get('ids')
+      const ids = value ? value.split(',') : []
+      check(ids.length <= 20 && ids.every(x => /^[1-9]\d*$/.test(x) && Number.isSafeInteger(Number(x))),
+        'Consulte até 20 identificadores válidos de atletas por vez.')
+      return send(res, 200, db.rankPhotos(userId, ids.map(Number)))
+    }
+    if (route === 'GET /api/shared-rankings') return send(res, 200, db.sharedRankings(userId))
+    if (route === 'GET /api/weekly') return send(res, 200, db.weekly(date(url.searchParams.get('date'))))
     if (route === 'PUT /api/data') {
       const { userId: owner, revision, data } = await readJSON(req, 8 * 1024 ** 2)
       check(owner === undefined || owner === userId,
@@ -331,9 +401,6 @@ function apiHandler(db, secure) {
       check(Number.isSafeInteger(revision) && revision >= 0, 'Versão inválida.')
       check(db.identify(key) === userId, 'Entre novamente para continuar.', 401)
       return send(res, 200, db.save(userId, revision, validate(data)))
-    }
-    if (route === 'GET /api/ranking') {
-      return send(res, 200, db.ranking(id(url.searchParams.get('exercise')), date(url.searchParams.get('date'))))
     }
     throw new HttpError(404, 'Rota não encontrada.')
   }

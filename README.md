@@ -1,4 +1,4 @@
-# Liftly
+# TREIMOC
 
 [Abra o aplicativo](https://liftly.lazarodolglas.workers.dev/)
 
@@ -7,29 +7,53 @@ Organize uma semana de treino por academia, acompanhe as séries e compare o pro
 ## Como usar
 
 1. Selecione **Criar conta** ou **Entrar**. A tela de demonstração usa dados fictícios que ficam apenas no navegador. Uma conta nova começa vazia.
-2. Adicione uma academia, selecione o dia da semana e escolha os exercícios. Informe as séries, as repetições e a carga em kg. Para um movimento unilateral, registre os valores de um lado.
+2. Adicione uma academia, selecione o dia da semana e escolha os exercícios. Informe de 1 a 30 **séries de trabalho** por exercício, as repetições e a carga em kg. Em movimentos unilaterais, registre a carga e as repetições por lado. Em bilaterais, informe a carga total.
 3. Uma segunda academia pode começar com uma cópia do plano da primeira. As alterações em uma ficha não afetam a outra.
 4. Ao abrir o aplicativo em um novo dia, escolha a academia de hoje. Para trocar, use o seletor no topo. O treino em andamento continua associado ao local de origem.
-5. Inicie o treino, ajuste os valores reais e marque cada série feita. Ao finalizar, é possível atualizar o plano com a última série concluída de cada exercício.
-6. Registre o peso corporal pelo botão **+** do gráfico ou pelo histórico. Uma nova pesagem na mesma data substitui a anterior.
+5. Durante o aquecimento e nos intervalos, use **Descanso** para iniciar, pausar, retomar ou zerar o cronômetro. Ele mantém o tempo no mesmo navegador e funciona independentemente das marcações e do relógio de duração total.
+6. Ajuste as séries, a carga e as repetições durante o treino. Marque cada série de trabalho feita. A última marcação conclui o exercício. Desmarcar uma série reabre o exercício. Com dois aquecimentos e duas séries de trabalho, por exemplo, marque apenas as duas de trabalho.
+7. Toque em **Finalizar** para salvar as séries marcadas, mesmo se o treino ficar incompleto. Você pode atualizar a ficha do dia e da academia com o número de séries definido e os valores da última série concluída de cada exercício.
+8. Registre o peso corporal pelo botão **+** do gráfico ou pelo histórico. Uma nova pesagem na mesma data substitui a anterior.
+
+O tema acompanha o sistema até você escolher o modo claro ou escuro no topo da tela. A preferência fica no navegador. Com uma conta conectada, abra **Minha conta** para trocar, recortar ou remover a foto de perfil. O app envia o recorte em JPEG de 400 × 400 pixels. Sem foto, os rankings exibem as iniciais.
 
 ## Como os indicadores são calculados
 
-- **Carga máxima e repetições** usam os maiores valores de cada dia para o exercício e a academia selecionados. As duas medidas podem vir de séries diferentes. O valor em destaque corresponde à última medição no período. A porcentagem compara essa medição com a primeira.
+- **Carga máxima e repetições** usam os maiores valores de cada dia para o exercício, a modalidade e a academia selecionados. As duas medidas podem vir de séries diferentes. O valor em destaque corresponde à última medição no período. A porcentagem compara essa medição com a primeira.
 - **Peso corporal** é privado e independe da academia.
 - **Frequência** conta os dias distintos com treino em qualquer academia entre segunda e domingo. A meta visual considera a quantidade de dias planejados na academia selecionada.
 - **Volume** soma carga × repetições das séries concluídas e considera os dois lados nos movimentos unilaterais. A estimativa de duração antes do treino considera 2,5 minutos por série, arredondando para cinco minutos.
-- **Ranking** compara a maior carga histórica declarada em uma série por exercício e a frequência da semana atual. Empates compartilham a posição. As máquinas podem variar entre academias. As marcas são registradas pelos próprios atletas.
+
+## Rankings
+
+- **Maior carga** cria um ranking para cada exercício que apareça nas fichas semanais atuais de pelo menos dois atletas na mesma modalidade. A busca inclui todos os dias e academias. Uma remada unilateral de 50 kg e uma bilateral de 50 kg pertencem a grupos separados. Cada atleta participa uma vez por grupo, com sua maior carga histórica em uma série concluída nessa modalidade. Quem ainda não registrou uma série aparece como **Sem marca**.
+- **Constância semanal** reúne todos os atletas que concluíram treinos na semana. Cada dia vale um ponto, mesmo com mais de um treino.
+
+Empates compartilham a posição. As marcas são declaradas pelos atletas e as máquinas podem variar entre academias. Outros usuários autenticados podem ver nome, foto e resultados nos rankings. E-mail, peso corporal e o histórico detalhado ficam privados.
 
 ## Produção
 
-O Cloudflare Workers serve exclusivamente o conteúdo de [public/](public). A publicação foi feita pelo envio direto desses arquivos. Para publicar alterações, compacte o conteúdo da pasta com o arquivo index.html na raiz do ZIP e use **New deployment** no Worker. Um push ao GitHub por si só não publica uma versão.
+Consulte também a [revisão de segurança e os riscos conhecidos](SEGURANCA.md).
 
-A aplicação usa Supabase Auth, PostgreSQL e três funções RPC. A configuração em [config.js](public/config.js) usa a chave publicável. Nunca coloque uma chave secreta ou service_role nesta pasta. Os cabeçalhos em [public/_headers](public/_headers) restringem a conexão à origem do site e ao projeto Supabase.
+### Supabase
 
-Para instalar em outro projeto Supabase, execute [scripts/setup.sql](scripts/setup.sql) no SQL Editor, mantenha o esquema liftly_private fora dos esquemas expostos pela Data API, configure o Site URL de Auth com o domínio exato, substitua a URL e a chave publicável e ajuste o domínio em _headers. As tabelas têm políticas por usuário. O ranking usa um identificador de atleta separado do login e devolve apenas nome de exibição e resultados.
+A aplicação usa Supabase Auth e funções RPC do PostgreSQL. Mantenha o esquema `liftly_private` fora dos esquemas expostos pela Data API. As tabelas usam políticas de segurança por linha (RLS). O identificador de atleta é separado do identificador de login.
 
-O cadastro da versão inicial usa e-mail e senha sem verificação de titularidade. Para verificar e-mails, configure um serviço SMTP no Supabase antes de ativar a confirmação. Não há fluxo de recuperação de senha nesta versão.
+**Instalação nova.** No SQL Editor do projeto, execute os três arquivos nesta ordem.
+
+1. [scripts/setup.sql](scripts/setup.sql) cria a estrutura de contas, fichas e históricos.
+2. [scripts/avatar.sql](scripts/avatar.sql) adiciona as fotos de perfil.
+3. [scripts/shared-rankings.sql](scripts/shared-rankings.sql) configura a visibilidade das fotos e os rankings e revoga o acesso à função antiga de classificação.
+
+**Atualização da versão anterior com `setup.sql` já instalado.** Execute somente os passos 2 e 3, nessa ordem, antes de atualizar o site. A interface antiga perde acesso ao ranking no passo 3.
+
+Configure a **Site URL** de Auth com a origem exata do site. Em [public/config.js](public/config.js), defina a URL do projeto e a chave publicável. Ajuste o domínio do Supabase em [public/_headers](public/_headers). Mantenha chaves secretas e `service_role` fora de `public/`.
+
+O cadastro atual aceita e-mail e senha sem comprovação de titularidade do endereço. Para verificar e-mails, configure um serviço SMTP no Supabase antes de ativar a confirmação. O app ainda não oferece recuperação de senha.
+
+### Cloudflare Workers
+
+Compacte apenas o conteúdo de [public/](public), com `index.html` e `_headers` na raiz do ZIP. Use **New deployment** no Worker para enviar o arquivo. O envio ao GitHub não publica automaticamente o site.
 
 ## Desenvolvimento local
 
@@ -45,7 +69,7 @@ Abra [http://127.0.0.1:4173](http://127.0.0.1:4173). Em localhost e loopback, o 
 node --test
 ```
 
-Os testes de servidor e estatísticas usam recursos nativos do Node. O teste adicional `node scripts/fluxo.cjs` precisa de Playwright e Chrome. A variável CHROME_PATH permite indicar o executável. O script usa duas contas e um banco temporário em memória.
+Os testes de servidor, estatísticas e cronômetro usam recursos nativos do Node. O teste adicional `node scripts/fluxo.cjs` precisa de Playwright e Chrome. A variável CHROME_PATH permite indicar o executável. O script usa duas contas e um banco temporário em memória.
 
 ## Créditos
 

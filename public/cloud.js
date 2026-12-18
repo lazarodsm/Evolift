@@ -154,9 +154,21 @@ export async function cloudApi(path, body, method = body ? 'POST' : 'GET') {
       }
       case 'PUT data':
         return rpc('save',{ p_user_id:body.userId, p_revision:body.revision, p_data:body.data })
-      case 'GET ranking': {
-        const params = new URLSearchParams(search)
-        return rpc('ranking',{ p_exercise:params.get('exercise'), p_date:params.get('date') })
+      case 'GET avatar':
+        return rpc('avatar_get')
+      case 'PUT avatar':
+        return rpc('avatar_set',{ p_user_id:body.userId, p_photo:body.photo })
+      case 'GET shared-rankings':
+        return rpc('shared_rankings')
+      case 'GET weekly':
+        return rpc('weekly',{ p_date:new URLSearchParams(search).get('date') })
+      case 'GET rank-photos': {
+        const ids = new URLSearchParams(search).get('ids')
+        const athletes = ids ? ids.split(',') : []
+        if (athletes.length > 20 || athletes.some(id => !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id))) {
+          throw failure(400,'Consulte até 20 identificadores válidos de atletas por vez.')
+        }
+        return rpc('rank_photos',{ p_athletes:athletes })
       }
       default: throw failure(404,'Operação desconhecida.')
     }

@@ -76,12 +76,12 @@ const planRow=(x,i)=>`<div class="plan-row">
   ${thumb(x.id)}
   <div class="identity"><b>${esc(exercise(x.id).name)}</b>
   <small>${exercise(x.id).muscle} · ${x.unilateral?'Unilateral':'Bilateral'}</small></div>
-  <span>${x.sets} × ${x.reps} reps${x.unilateral?' por lado':''}</span><strong>${format(x.kg)} kg</strong>
+  <span>${count(x.sets,'série')} × ${x.reps} reps${x.unilateral?' por lado':''}</span><strong>${format(x.kg)} kg</strong>
   ${ib('gif','Ver movimento','circle-play',x.id)}</div>`
 export function previewPlan(){
   const p=gym()?.plans[todayDay()]
   if(!p) return
-  modal(esc(p.name),`<p>${esc(gym().name)} · ${weekdays[todayDay()]}</p>
+  modal(esc(p.name),`<p>${esc(gym().name)} · ${weekdays[todayDay()]} · Séries de trabalho</p>
     <div class="plan-view">${p.exercises.map(planRow).join('')}</div>
     ${footer(button('editToday','Editar','pencil','outline')+button('start','Iniciar treino','play'))}`,'wide')
 }
@@ -98,12 +98,23 @@ export const field=(fieldName,value,label)=>{
 export function beginDraft(){
   s.draft=structuredClone(gym().plans[s.day]||{name:'',exercises:[]})
 }
+export function stepCount(el,delta){
+  const input=el.closest('.series-stepper').querySelector('input')
+  input.value=Math.max(1,Math.min(30,(input.valueAsNumber||0)+delta))
+}
 export function draftRow(x,i){
   return `<div class="edit-row" data-exercise="${x.id}">
     ${thumb(x.id)}
     <div class="identity"><b>${esc(exercise(x.id).name)}</b><small>${exercise(x.id).equipment}</small></div>
     <div class="fields">
-      ${field('sets',x.sets,'Séries')}${field('reps',x.reps,'Reps')}${field('kg',x.kg,'Carga (kg)')}
+      <div class="plan-quantity">
+        <label for="series-${i}">Séries de trabalho</label>
+        <div class="series-stepper">
+          ${ib('planMinus','Diminuir séries de trabalho','minus',i)}
+          <input id="series-${i}" type="number" inputmode="numeric" name="sets" min="1" max="30" step="1" required value="${esc(x.sets)}">
+          ${ib('planPlus','Aumentar séries de trabalho','plus',i)}
+        </div>
+      </div>${field('reps',x.reps,'Reps')}${field('kg',x.kg,'Carga (kg)')}
       <label class="toggle"><input name="unilateral" type="checkbox" ${x.unilateral?'checked':''}><span></span>Unilateral</label>
     </div>
     <div class="row">${i?ib('moveUp','Mover para cima','arrow-up',i):''}${ib('removeExercise','Remover exercício','trash-2',i)}</div></div>`
@@ -127,12 +138,12 @@ export function planPage(){
   if(s.draft) return top+`<form id="planForm" class="card plan-card">
     <div class="between"><h2>${weekdays[s.day]}</h2>${button('cancelEdit','Cancelar','','outline')}</div>
     <div class="plan-name">${nameInput('Nome do treino',s.draft.name,'Ex. Peito e tríceps')}</div>
-    <p>Nos exercícios unilaterais, informe a carga e as repetições por lado.</p>
+    <p>Inclua apenas as séries de trabalho. Para o aquecimento, use o cronômetro durante o treino. Nos unilaterais, informe a carga e as repetições por lado.</p>
     ${s.draft.exercises.map(draftRow).join('')}
     ${footer(button('addExercise','Adicionar exercício','plus','soft')+submit('Salvar treino'))}
     </form>`
   if(!plan) return top+`<div class="card plan-card">${nothing('calendar-plus','Monte o treino de '+weekdays[s.day].toLowerCase(),
-    'Escolha os exercícios e defina as séries, as repetições e as cargas.',`<div class="row">${dup}${button('addExercise','Adicionar exercício','plus')}</div>`)}</div>`
+    'Escolha os exercícios e defina as séries de trabalho, as repetições e as cargas.',`<div class="row">${dup}${button('addExercise','Adicionar exercício','plus')}</div>`)}</div>`
   return top+`<div class="card plan-card"><div class="between wrap"><div><h2>${esc(plan.name)}</h2>
     <p>${weekdays[s.day]} · ${count(plan.exercises.length,'exercício')}</p></div>
     <div class="row">${button('editPlan','Editar treino','pencil','outline')}${s.day===todayDay()?button('start',s.data.active?'Continuar treino':'Iniciar treino','play'):''}</div></div>
