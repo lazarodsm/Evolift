@@ -1,0 +1,15 @@
+@font-face {
+  font-family: Inter;
+  src: url('/assets/Inter.woff2') format('woff2');
+  font-display: swap;
+}
+body { margin: 0; background: #f7f8fc; color: #45445a; font: 1rem/1.65 Inter, system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: clamp(1.25rem, 5vw, 4rem); }
+a { color: #5c30d1; text-underline-offset: .18rem; }
+.home { display: inline-flex; align-items: center; gap: .6rem; font-weight: 800; font-size: 1.5rem; text-decoration: none; }
+h1, h2, .home { color: #1e1d2f; letter-spacing: -.04em; }
+h1 { font-size: clamp(1.75rem, 5vw, 2.2rem); line-height: 1.2; margin: 2rem 0 1rem; }
+h2 { font-size: 1.2rem; margin: 1.5rem 0 .25rem; }
+p { margin: .35rem 0; }
+ul { padding-left: 1rem; margin-bottom: 2rem; }
+li { margin-bottom: .25rem; }
