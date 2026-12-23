@@ -17,6 +17,8 @@ Organize uma semana de treino por academia, acompanhe as séries e compare o pro
 
 O tema acompanha o sistema até você escolher o modo claro ou escuro no topo da tela. A preferência fica no navegador. Com uma conta conectada, abra **Minha conta** para trocar, recortar ou remover a foto de perfil. O app envia o recorte em JPEG de 400 × 400 pixels. Sem foto, os rankings exibem as iniciais.
 
+Na biblioteca e em **Adicionar exercício**, a busca aceita apelidos e abreviações como “T bar”, “puxada frontal triang”, “rosca 45” e “fechamento de pernas”. Escolher **Leg press 45° unilateral** ativa a opção por lado na ficha. A modalidade e o histórico usam o mesmo identificador do leg press 45° já cadastrado.
+
 ## Como os indicadores são calculados
 
 - **Carga máxima e repetições** usam os maiores valores de cada dia para o exercício, a modalidade e a academia selecionados. As duas medidas podem vir de séries diferentes. O valor em destaque corresponde à última medição no período. A porcentagem compara essa medição com a primeira.
@@ -75,6 +77,6 @@ Os testes de servidor, estatísticas e cronômetro usam recursos nativos do Node
 
 ## Créditos
 
-- As 219 animações estão documentadas em [CREDITOS-EXERCICIOS.md](CREDITOS-EXERCICIOS.md). O catálogo e os GIFs são distribuídos sob CC BY-SA 4.0. Os movimentos ilustrados por posições não indicam velocidade de execução.
+- As 227 animações estão documentadas em [CREDITOS-EXERCICIOS.md](CREDITOS-EXERCICIOS.md). O catálogo e os GIFs são distribuídos sob CC BY-SA 4.0. Os movimentos ilustrados por posições não indicam velocidade de execução.
 - [Foto dos halteres de Eduardo Cano Photo Co.](https://unsplash.com/photos/black-dumbbells-on-black-metal-rack-7ltjONcH_mI) e [retrato usado nos testes](https://images.unsplash.com/photo-1500648767791-00dcc994a43e) sob a [licença Unsplash](https://unsplash.com/license).
 - [Fonte Inter](public/assets/Inter-LICENSE.txt) e [ícones Lucide](public/assets/lucide-LICENSE.txt).
