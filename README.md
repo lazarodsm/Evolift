@@ -77,6 +77,6 @@ Os testes de servidor, estatísticas e cronômetro usam recursos nativos do Node
 
 ## Créditos
 
-- As 227 animações estão documentadas em [CREDITOS-EXERCICIOS.md](CREDITOS-EXERCICIOS.md). O catálogo e os GIFs são distribuídos sob CC BY-SA 4.0. Os movimentos ilustrados por posições não indicam velocidade de execução.
+- As 228 animações estão documentadas em [CREDITOS-EXERCICIOS.md](CREDITOS-EXERCICIOS.md). O catálogo e os GIFs são distribuídos sob CC BY-SA 4.0. Os movimentos ilustrados por posições não indicam velocidade de execução.
 - [Foto dos halteres de Eduardo Cano Photo Co.](https://unsplash.com/photos/black-dumbbells-on-black-metal-rack-7ltjONcH_mI) e [retrato usado nos testes](https://images.unsplash.com/photo-1500648767791-00dcc994a43e) sob a [licença Unsplash](https://unsplash.com/license).
 - [Fonte Inter](public/assets/Inter-LICENSE.txt) e [ícones Lucide](public/assets/lucide-LICENSE.txt).

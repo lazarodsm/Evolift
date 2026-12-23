@@ -4,7 +4,7 @@ O catálogo em português e os GIFs em `public/exercises/` são disponibilizados
 
 ## EvoLift
 
-As oito animações com `source` igual a `EvoLift` são ilustrações vetoriais originais de 24 quadros. Para recriá-las, execute `node scripts/movimentos.cjs` com `@napi-rs/canvas` 0.1.100 e `sharp` 0.35.6. Foram usadas como referências de movimento a [elevação lateral no Smith](https://www.youtube.com/watch?v=VvEWTvXpYbk) e a [extensão de tríceps na polia](https://fisiculturismo.com.br/ferramentas/exercicios/triceps-frances-na-polia-com-barra-overhead-cable-triceps-extension/).
+As nove animações com `source` igual a `EvoLift` são ilustrações vetoriais originais de 24 quadros. Para recriá-las, execute `node scripts/movimentos.cjs` com `@napi-rs/canvas` 0.1.100 e `sharp` 0.35.6. Foram usadas como referências de movimento a [elevação lateral no Smith](https://www.youtube.com/watch?v=VvEWTvXpYbk), o [tríceps com barra de costas para a polia](https://www.instagram.com/reel/DYFx0h5JIuv/) e a [extensão de tríceps na polia](https://fisiculturismo.com.br/ferramentas/exercicios/triceps-frances-na-polia-com-barra-overhead-cable-triceps-extension/).
 
 ## Everkinetic
 

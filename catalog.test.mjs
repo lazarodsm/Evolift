@@ -21,7 +21,7 @@ const searches=[
   ['remada baixa máquina sentado com apoio no peito','remada-maquina-apoio'],
   ['Voador braço abertos','voador-aberto'],
   ['Rosca scott','rosca-scott'],
-  ['Tríceps barra costa pra polia (smith)','triceps-frances-polia-barra'],
+  ['Tríceps barra costa pra polia (smith)','triceps-barra-costas'],
   ['Agachamento hack','hack'],
   ['Cadeira flexora','cadeira-flexora'],
   ['Fechamento pernas (não sei o nome)','adutora'],
@@ -33,6 +33,10 @@ test('busca por apelidos, acentos, abreviações e ordem das palavras',()=>{
   for(const [query,id] of searches){
     assert.equal(searchExercises(catalog,query)[0]?.id,id,query)
   }
+  for(const q of ['tríceps barra costa','triceps reto de costas','triceps costas pra polia']){
+    assert.deepEqual(searchExercises(catalog,q).map(x=>x.id),['triceps-barra-costas'])
+  }
+  assert.equal(searchExercises(catalog,'triceps frances barra polia')[0].id,'triceps-frances-polia-barra')
   assert.equal(searchExercises(catalog,'T-bar','Peito').length,0)
   assert.equal(searchExercises(catalog,'Tbar','Costas').length,1)
   assert.equal(searchExercises(catalog,'').length,catalog.length)
