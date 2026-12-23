@@ -8,7 +8,7 @@
 .photo-options [hidden]{display:none}
 .rank-explainer{font-size:13px;margin-bottom:14px}
 .grouped-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,385px),1fr));align-items:start;gap:var(--gap)}
-#rankFilter{min-width:0}
+#rankFilter{min-width:0;width:min(100%,310px)}
 #rankFilter:empty{display:none}
 #rankFilter .select{width:100%;max-width:360px}
 .rank-title,.athlete{display:flex;align-items:center;gap:12px}
@@ -18,8 +18,12 @@
 #standings .rank-row{padding:12px 18px;grid-template-columns:55px minmax(0,1fr) auto;gap:12px;min-height:64px}
 #standings .place{width:54px;gap:5px}
 #standings .avatar{width:37px;height:37px;font-size:13px}
-.athlete b{font-size:14px;letter-spacing:-.02em}
-.athlete b small{display:block;color:var(--primary);font-weight:580}
+.athlete,.athlete .identity{min-width:0}
+.athlete .photo-slot{flex:none}
+.athlete .identity b{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;overflow-wrap:anywhere;letter-spacing:-.02em}
+.athlete b small{color:var(--primary);font-weight:600;font-size:11px}
+.record-exercise{color:var(--muted);font-size:12px;line-height:1.35}
+#standings .rank-row strong{white-space:nowrap}
 .ranking .btn{border-radius:0;border-top:1px solid var(--line);min-height:45px;font-size:13px}
 .empty-rank{grid-column:1/-1}
 @media(min-width:761px) and (max-width:1090px){aside .brand{font-size:0}}
@@ -38,7 +42,8 @@
   .rank-title{padding:16px 14px;gap:10px}
   .rank-title h3{font-size:15px}
   .athlete{gap:9px}
-  .athlete b{font-size:13px}
+  .athlete .identity b{font-size:13px}
+  .record-exercise{font-size:11.5px}
   .rank-explainer{font-size:12.5px}
   .plan-card .form-foot .btn,.runner .btn{min-height:44px}
 }

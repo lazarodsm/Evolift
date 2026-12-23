@@ -158,8 +158,8 @@ export async function cloudApi(path, body, method = body ? 'POST' : 'GET') {
         return rpc('avatar_get')
       case 'PUT avatar':
         return rpc('avatar_set',{ p_user_id:body.userId, p_photo:body.photo })
-      case 'GET shared-rankings':
-        return rpc('shared_rankings')
+      case 'GET muscle-rankings':
+        return rpc('muscle_rankings')
       case 'GET weekly':
         return rpc('weekly',{ p_date:new URLSearchParams(search).get('date') })
       case 'GET rank-photos': {
