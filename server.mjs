@@ -5,8 +5,10 @@ import { realpath, stat } from 'node:fs/promises'
 import { extname, join, relative, isAbsolute, dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
+import catalog from './public/catalog.json' with { type: 'json' }
 
 const publicDir = join(import.meta.dirname, 'public')
+const muscleMap = JSON.stringify(Object.fromEntries(catalog.map(x => [x.id, x.muscle])))
 const defaultDB = join(import.meta.dirname, 'data', 'app.sqlite')
 const day = 86_400_000
 const lifetime = 30 * day
@@ -237,6 +239,20 @@ function storage(filename) {
     SELECT m.id, m.name, m.exercise, m.unilateral, p.kg
     FROM members m LEFT JOIN peaks p USING(id, exercise, unilateral)
     ORDER BY m.exercise, m.unilateral, p.kg DESC NULLS LAST, m.name, m.id`)
+  const muscleRecords = query(`
+    WITH peaks AS (
+      SELECT u.id, u.name, c.value AS muscle, c.key AS exercise,
+        ex.value ->> 'unilateral' AS unilateral, MAX(series.value ->> 'kg') AS kg
+      FROM users u, json_each(u.data, '$.sessions') w, json_each(w.value, '$.exercises') ex,
+        json_each(ex.value, '$.sets') series
+      JOIN json_each(?) c ON c.key = (ex.value ->> 'id')
+      GROUP BY u.id, c.key, unilateral
+    ), records AS (
+      SELECT *, ROW_NUMBER() OVER (PARTITION BY muscle, unilateral, id ORDER BY kg DESC, exercise) AS n
+      FROM peaks
+    )
+    SELECT id, name, muscle, exercise, unilateral, kg FROM records
+    WHERE n = 1 ORDER BY muscle, unilateral, kg DESC, id`)
   const rankPhotos = query(shared + `
     SELECT user_id, jpeg FROM avatars a WHERE a.user_id IN (SELECT value FROM json_each(?))
     AND (EXISTS (SELECT 1 FROM training_days d WHERE d.user_id = a.user_id)
@@ -277,6 +293,9 @@ function storage(filename) {
     rankPhotos(userId, ids) {
       const rows = rankPhotos.all(userId, JSON.stringify(ids))
       return { photos: Object.fromEntries(rows.map(row => [row.user_id, avatarURL(row.jpeg)])) }
+    },
+    muscleRankings() {
+      return { records: muscleRecords.all(muscleMap).map(r => ({ ...r, unilateral: Boolean(r.unilateral) })) }
     },
     sharedRankings(userId) {
       const groups = []
@@ -393,6 +412,7 @@ function apiHandler(db, secure) {
       return send(res, 200, db.rankPhotos(userId, ids.map(Number)))
     }
     if (route === 'GET /api/shared-rankings') return send(res, 200, db.sharedRankings(userId))
+    if (route === 'GET /api/muscle-rankings') return send(res, 200, db.muscleRankings())
     if (route === 'GET /api/weekly') return send(res, 200, db.weekly(date(url.searchParams.get('date'))))
     if (route === 'PUT /api/data') {
       const { userId: owner, revision, data } = await readJSON(req, 8 * 1024 ** 2)

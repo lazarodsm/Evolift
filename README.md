@@ -28,7 +28,7 @@ Na biblioteca e em **Adicionar exercício**, a busca aceita apelidos e abreviaç
 
 ## Rankings
 
-- **Maior carga** cria um ranking para cada exercício que apareça nas fichas semanais atuais de pelo menos dois atletas na mesma modalidade. A busca inclui todos os dias e academias. Uma remada unilateral de 50 kg e uma bilateral de 50 kg pertencem a grupos separados. Cada atleta participa uma vez por grupo, com sua maior carga histórica em uma série concluída nessa modalidade. Quem ainda não registrou uma série aparece como **Sem marca**.
+- **Maior carga** reúne todos os atletas que registraram uma série concluída no grupo muscular escolhido, independentemente das fichas atuais ou das academias. Cada atleta aparece uma vez por grupo e modalidade, com sua maior carga histórica e o exercício correspondente. Em **Pernas**, por exemplo, 500 kg no agachamento ficam à frente de 400 kg no leg press. As classificações bilateral (total) e unilateral (por lado) são separadas. Ao excluir um treino, o ranking volta a usar a maior marca restante.
 - **Constância semanal** reúne todos os atletas que concluíram treinos na semana. Cada dia vale um ponto, mesmo com mais de um treino.
 
 Empates compartilham a posição. As marcas são declaradas pelos atletas e as máquinas podem variar entre academias. Outros usuários autenticados podem ver nome, foto e resultados nos rankings. E-mail, peso corporal e o histórico detalhado ficam privados.
@@ -41,13 +41,14 @@ Consulte também a [revisão de segurança e os riscos conhecidos](SEGURANCA.md)
 
 A aplicação usa Supabase Auth e funções RPC do PostgreSQL. Mantenha o esquema `liftly_private` fora dos esquemas expostos pela Data API. As tabelas usam políticas de segurança por linha (RLS). O identificador de atleta é separado do identificador de login.
 
-**Instalação nova.** No SQL Editor do projeto, execute os três arquivos nesta ordem.
+**Instalação nova.** No SQL Editor do projeto, execute os quatro arquivos nesta ordem.
 
 1. [scripts/setup.sql](scripts/setup.sql) cria a estrutura de contas, fichas e históricos.
 2. [scripts/avatar.sql](scripts/avatar.sql) adiciona as fotos de perfil.
 3. [scripts/shared-rankings.sql](scripts/shared-rankings.sql) configura a visibilidade das fotos e os rankings e revoga o acesso à função antiga de classificação.
+4. [scripts/muscle-rankings.sql](scripts/muscle-rankings.sql) calcula os recordes por grupo muscular. Ao alterar o catálogo, atualize o mapa entre as tags `$catalog$` e execute os testes antes de aplicar o SQL.
 
-**Atualização da versão anterior com `setup.sql` já instalado.** Execute somente os passos 2 e 3, nessa ordem, antes de atualizar o site. A interface antiga perde acesso ao ranking no passo 3.
+**Atualização da versão com rankings por exercícios em comum.** Execute apenas o passo 4 antes de publicar a interface.
 
 Configure a **Site URL** de Auth com a origem exata do site. Em [public/config.js](public/config.js), defina a URL do projeto e a chave publicável. Ajuste o domínio do Supabase em [public/_headers](public/_headers). Mantenha chaves secretas e `service_role` fora de `public/`.
 

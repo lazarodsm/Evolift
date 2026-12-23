@@ -121,6 +121,30 @@ test('separação das academias e das contas, retomada do treino e conflito de v
   assert.deepEqual((await a.request('/api/me')).data, archive)
 })
 
+test('ranking global por grupo, sem ficha compartilhada e com modalidades independentes', async t => {
+  const { client } = await setup(t)
+  const a = client(), b = client(), reader = client()
+  const url = '/api/muscle-rankings'
+  await reader.request(url, null, 401)
+  await reader.register({ ...ana, email: 'leitor@example.org', name: 'Leitor' })
+  await a.register(ana)
+  await b.register(bia)
+  const entry = (id,kg,ex) => session(id,'2024-02-26',kg,8,ex)
+  const side = entry('side',120,'leg-press')
+  side.exercises[0].unilateral = true
+  await a.save({...empty,sessions:[entry('a',400,'leg-press'),entry('b',100,'hack'),side,entry('c',70,'supino-reto')]})
+  await b.save({...empty,sessions:[entry('d',500,'agachamento-livre'),entry('e',70,'supino-maquina'),entry('f',800,'desconhecido')]})
+  const {records} = await reader.request(url)
+  assert.equal(records.length,5)
+  assert.deepEqual(records.filter(x=>x.muscle==='Pernas').map(x=>[x.name,x.exercise,x.kg,x.unilateral]),[
+    ['Bia','agachamento-livre',500,false],['Ana','leg-press',400,false],['Ana','leg-press',120,true]
+  ])
+  assert.deepEqual(records.filter(x=>x.muscle==='Peito').map(x=>x.kg),[70,70])
+  assert.deepEqual(Object.keys(records[0]).sort(),['exercise','id','kg','muscle','name','unilateral'])
+  await b.save(empty,1)
+  assert.equal((await a.request(url)).records.length,3)
+})
+
 test('ranking por melhor série histórica e dias únicos de segunda a domingo', async t => {
   const { client } = await setup(t)
   const a = client()

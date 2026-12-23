@@ -49,6 +49,10 @@ test('variações compartilham o ID da ficha sem perder a modalidade',()=>{
     assert.equal(picked.variantOf||picked.id,entry.id)
   }
 })
+test('o Supabase e o catálogo classificam os exercícios nos mesmos grupos',()=>{
+  const sql=readFileSync(new URL('./scripts/muscle-rankings.sql',import.meta.url),'utf8')
+  assert.deepEqual(JSON.parse(sql.split('$catalog$')[1]),Object.fromEntries(catalog.map(x=>[x.id,x.muscle])))
+})
 test('cada exercício tem um identificador único e um GIF local',()=>{
   assert.equal(new Set(catalog.map(x=>x.id)).size,catalog.length)
   for(const x of catalog){
