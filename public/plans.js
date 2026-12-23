@@ -1,6 +1,7 @@
 import {state as s,$,gym,exercise,icon,esc,button,ib,selector,option,submit,footer,thumb,credits,nothing,
   nameInput,weekdays,week,normalized,count,todayDay,format,modal,closeModal,confirmDialog,uid,save,toast} from './core.js'
 
+import {searchExercises,displayId} from './search.js'
 const gymById=id=>s.data.gyms.find(g=>g.id===id)
 const duplicateOptions=()=>option('','Começar sem treinos','')+s.data.gyms.map(g=>option(g.id,g.name)).join('')
 const selectGymRow=g=>`<button type="button" class="list-item ${g.id===gym()?.id?'chosen':''}" data-action="selectGym" data-id="${g.id}">
@@ -73,11 +74,11 @@ export async function removeGym(id) {
 }
 
 const planRow=(x,i)=>`<div class="plan-row">
-  ${thumb(x.id)}
+  ${thumb(displayId(s.catalog,x))}
   <div class="identity"><b>${esc(exercise(x.id).name)}</b>
   <small>${exercise(x.id).muscle} · ${x.unilateral?'Unilateral':'Bilateral'}</small></div>
   <span>${count(x.sets,'série')} × ${x.reps} reps${x.unilateral?' por lado':''}</span><strong>${format(x.kg)} kg</strong>
-  ${ib('gif','Ver movimento','circle-play',x.id)}</div>`
+  ${ib('gif','Ver movimento','circle-play',displayId(s.catalog,x))}</div>`
 export function previewPlan(){
   const p=gym()?.plans[todayDay()]
   if(!p) return
@@ -104,7 +105,7 @@ export function stepCount(el,delta){
 }
 export function draftRow(x,i){
   return `<div class="edit-row" data-exercise="${x.id}">
-    ${thumb(x.id)}
+    ${thumb(displayId(s.catalog,x))}
     <div class="identity"><b>${esc(exercise(x.id).name)}</b><small>${exercise(x.id).equipment}</small></div>
     <div class="fields">
       <div class="plan-quantity">
@@ -118,6 +119,11 @@ export function draftRow(x,i){
       <label class="toggle"><input name="unilateral" type="checkbox" ${x.unilateral?'checked':''}><span></span>Unilateral</label>
     </div>
     <div class="row">${i?ib('moveUp','Mover para cima','arrow-up',i):''}${ib('removeExercise','Remover exercício','trash-2',i)}</div></div>`
+}
+export function updatePreview(input){
+  const row=input.closest('.edit-row')
+  const id=displayId(s.catalog,{id:row.dataset.exercise,unilateral:input.checked})
+  row.querySelector('.thumb').outerHTML=thumb(id)
 }
 export function readDraft(){
   const form=$('#planForm')
@@ -183,8 +189,7 @@ export function filters(){
     ${selector('muscle','Grupo muscular',option('','Todos os grupos',s.muscle)+displayOptions(),'list-filter')}</div>`
 }
 export function libraryResults(selecting=false) {
-  const q=normalized(s.filter.trim())
-  const results=s.catalog.filter(x=>(!s.muscle||x.muscle===s.muscle)&&normalized(x.name+' '+x.equipment+' '+x.muscle).includes(q))
+  const results=searchExercises(s.catalog,s.filter,s.muscle)
   if(!results.length) return nothing('search','Nenhum exercício encontrado','Experimente outro termo ou grupo muscular.')
   return `<div class="result-count">${count(results.length,'exercício')}</div>`+
     (selecting?results.map(x=>`<button type="button" class="list-item" data-action="toggleExercise" data-id="${x.id}" aria-pressed="${picked.has(x.id)}">
@@ -199,7 +204,7 @@ export function libraryPage() {
 export function picker(){
   readDraft()
   if(!s.draft) beginDraft()
-  picked=new Set(s.draft.exercises.map(x=>x.id))
+  picked=new Set(s.draft.exercises.map(x=>displayId(s.catalog,x)))
   s.filter=s.muscle=''
   modal('Selecionar exercícios',`${filters()}<div id="results">${libraryResults(true)}</div>
     <div class="picker-footer">${credits}${button('applyExercises','Confirmar ('+picked.size+')','check')}</div>`,'picker')
@@ -207,14 +212,28 @@ export function picker(){
 export function togglePick(el){
   const id=el.dataset.id
   if(picked.has(id)) picked.delete(id)
-  else picked.add(id)
+  else {
+    const other=[...picked].find(key=>baseId(key)===baseId(id))
+    if(other){
+      picked.delete(other)
+      $('#modal [data-action=toggleExercise][data-id="'+other+'"]')?.setAttribute('aria-pressed','false')
+    }
+    picked.add(id)
+  }
   el.setAttribute('aria-pressed',picked.has(id))
   $('#modal [data-action=applyExercises]').lastChild.textContent='Confirmar ('+picked.size+')'
 }
-const newExercise=id=>({id,kg:0,reps:10,sets:3,unilateral:exercise(id).unilateral})
+const baseId=id=>exercise(id).variantOf||id
+const newExercise=id=>({id:baseId(id),kg:0,reps:10,sets:3,unilateral:exercise(id).unilateral})
+function configured(id){
+  const existing=s.draft.exercises.find(x=>x.id===baseId(id))
+  if(!existing)return newExercise(id)
+  if(displayId(s.catalog,existing)===id)return existing
+  return {...existing,unilateral:exercise(id).unilateral}
+}
 export function applyExercises(){
   if(picked.size>60) throw new Error('Selecione até 60 exercícios por treino.')
-  s.draft.exercises=[...picked].map(id=>s.draft.exercises.find(x=>x.id===id)||newExercise(id))
+  s.draft.exercises=[...picked].map(configured)
   closeModal()
 }
 export function addFromLibrary(id){
@@ -226,7 +245,9 @@ export function addFromLibrary(id){
 export function insertExercise(id,day){
   s.day=day
   beginDraft()
-  if(!s.draft.exercises.some(x=>x.id===id)) s.draft.exercises.push(newExercise(id))
+  const index=s.draft.exercises.findIndex(x=>x.id===baseId(id))
+  if(index<0) s.draft.exercises.push(newExercise(id))
+  else if(displayId(s.catalog,s.draft.exercises[index])!==id) s.draft.exercises[index]=configured(id)
   else toast('Este exercício já faz parte do treino.')
   closeModal()
 }

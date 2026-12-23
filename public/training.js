@@ -1,6 +1,7 @@
 import {state as s,$,gym,exercise,icon,esc,button,ib,submit,footer,thumb,credits,nothing,
   count,todayDay,format,modal,closeModal,uid,save,toast,dateLabel,gymName,flushed} from './core.js'
 import {field} from './plans.js'
+import {displayId} from './search.js'
 import {volume,variation} from './stats.js'
 import {stopwatch,restLabel} from './rest.js'
 
@@ -69,9 +70,9 @@ function series(ex,i){
   const name=esc(exercise(ex.id).name)
   const total=ex.sets.length
   return `<article class="card active-card" data-idx="${i}" aria-label="${name}">
-  <div class="active-head">${thumb(ex.id)}
+  <div class="active-head">${thumb(displayId(s.catalog,ex))}
     <div class="identity"><b>${name}</b><small>${ex.unilateral?'Unilateral · carga e reps por lado':'Bilateral'}</small></div>
-    ${ib('gif','Ver execução','circle-play',ex.id)}</div>
+    ${ib('gif','Ver execução','circle-play',displayId(s.catalog,ex))}</div>
   <div class="work-counter">
     <div><b>Séries de trabalho</b><span class="exercise-status" role="status"></span></div>
     <div class="series-stepper">
@@ -206,7 +207,7 @@ export function sessionInfo(id){
   if(!p)return
   modal(esc(p.name),`<p>${esc(gymName(p.gymId))} · ${dateLabel(p.date)} · ${p.duration<60?p.duration+' s':Math.round(p.duration/60)+' min'}</p>
   <div class="summary">${count(p.exercises.length,'exercício')} · ${count(p.exercises.flatMap(x=>x.sets).length,'série')} · ${format(volume(p))} kg de volume</div>
-  ${p.exercises.map(x=>`<div class="list-item">${thumb(x.id)}<div class="identity"><b>${esc(exercise(x.id).name)}</b>
+  ${p.exercises.map(x=>`<div class="list-item">${thumb(displayId(s.catalog,x))}<div class="identity"><b>${esc(exercise(x.id).name)}</b>
     <small>${x.unilateral?'Por lado · ':''}${x.sets.map(y=>format(y.kg)+' kg × '+y.reps).join(' / ')}</small></div></div>`).join('')}
     ${footer(button('removeSession','Excluir registro','trash-2','text red',id)+button('close','Fechar','','outline'))}`,'wide')
 }

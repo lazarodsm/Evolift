@@ -243,6 +243,7 @@ document.addEventListener('change',e=>{
   if(el.id==='exercise'){s.exercise=el.value;$('#progress').innerHTML=progress()}
   if(el.id==='period'){s.period=+el.value;$('#progress').innerHTML=progress()}
   if(el.id==='muscle'){s.muscle=el.value;filterResults()}
+  if(el.name==='unilateral'&&el.closest('.edit-row'))plans.updatePreview(el)
   if(el.id==='rankExercise')showRanks(el.value)
   if(el.id==='historyGym'){s.historyGym=el.value;s.historyLimit=15;render()}
   if(el.closest('#series')&&el.name==='workSets') runner.resizeSets(+el.dataset.i,0,el).catch(alertError)
