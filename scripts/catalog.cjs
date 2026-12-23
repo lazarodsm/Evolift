@@ -46,6 +46,7 @@ async function main() {
   const uniqueGifs = new Map();
   let total = 0;
   let wikiCount = 0;
+  let originalCount = 0;
   for (const e of catalog) {
     assert(/^[a-z0-9-]+$/.test(e.id) && !uniqueIds.has(e.id), 'ID inválido ou repetido ' + e.id);
     assert.equal(e.gif, '/exercises/' + e.id + '.gif');
@@ -53,6 +54,8 @@ async function main() {
     uniqueIds.add(e.id);
     if (/^\d{4}$/.test(e.source)) {
       if (zip) await render(zip, records, e);
+    } else if (e.source === 'EvoLift') {
+      originalCount++;
     } else {
       assert(/^\w+\.gif$/.test(e.source), 'Fonte desconhecida ' + e.source);
       wikiCount++;
@@ -66,7 +69,7 @@ async function main() {
     total += data.length;
   }
   console.log({
-    total: catalog.length, wikimedia: wikiCount, everkinetic: catalog.length - wikiCount,
+    total: catalog.length, wikimedia: wikiCount, evolift: originalCount, everkinetic: catalog.length - wikiCount - originalCount,
     gifsDistintos: uniqueGifs.size, bytes: total
   });
 }
