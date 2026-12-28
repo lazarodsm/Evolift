@@ -147,26 +147,29 @@ function french(t){
   arm(shoulder,elbow,hand)
   axis(hand,5)
 }
-function smith(t){
+function cableLateralRaise(t){
   base()
-  for(const x of [95,300])rail([x,312],[x,39],12)
-  rail([95,39],[300,39])
-  rail([278,300],[278,53],5)
-  for(let y=70;y<296;y+=15)disk([300,y],2.3,navy,null)
-  const h=[149,185]
-  leg([138,183],[130,240],[123,298],Math.PI,true)
-  leg([161,183],[170,240],[177,298])
-  shape('M119 184 L116 140 Q99 104 141 100 L160 100 Q197 104 180 144 L178 184Z',violet)
-  disk([149,80],19,skin,ink,24)
-  shape('M131 84 Q118 54 149 54 Q178 53 167 84 L162 70 Q148 76 135 70Z',ink)
-  for(const x of [142,156])disk([x,83],1.5,ink,null)
-  arm([119,117],[106,165],[111,214],true)
-  const a=1.08*(1-t),elbow=polar([179,117],57,a)
-  const hand=shift(elbow,38,16)
-  arm([179,117],elbow,hand)
-  const y=elbow[1]-6
-  rail([214,y],[314,y+20],8);pad([215,y],[249,y+7],13)
-  axis([278,y+14],11);axis([313,y+20],17)
+  stack(59,t)
+  const pulley=[101,281]
+  rail([95,311],[95,50],9)
+  rail([74,50],[95,50])
+  rail([95,281],pulley,12)
+  axis(pulley,8)
+  leg([169,183],[158,240],[150,298],Math.PI,true)
+  leg([191,183],[200,240],[207,298])
+  shape('M151 184 L148 140 Q131 104 173 100 L192 100 Q229 104 212 144 L210 184Z',violet)
+  disk([181,80],19,skin,ink,24)
+  shape('M163 84 Q150 54 181 54 Q210 53 199 84 L194 70 Q180 76 167 70Z',ink)
+  for(const x of [174,188])disk([x,83],1.5,ink,null)
+  arm([151,117],[132,171],[142,216],true)
+  const shoulder=[208,117]
+  const angle=1.82-1.94*t
+  const elbow=polar(shoulder,53,angle)
+  const hand=polar(elbow,49,angle+.18)
+  const hook=polar(hand,17,Math.atan2(pulley[1]-hand[1],pulley[0]-hand[0]))
+  line(pulley,hook,2.5,ink,null)
+  shape('M'+hook.join(' ')+' L'+shift(hand,-4,-9).join(' ')+' L'+shift(hand,4,9).join(' ')+' Z',steel,ink,2)
+  arm(shoulder,elbow,hand)
 }
 function press(t){
   base()
@@ -240,7 +243,7 @@ const scenes={
   'supino-maquina-sentado':t=>seated(t,false),
   'remada-maquina-apoio':t=>seated(t,true),
   'voador-aberto':fly,
-  'elevacao-lateral-smith':smith,
+  'elevacao-lateral-smith':cableLateralRaise, // ID preservado para fichas e históricos existentes.
   'triceps-frances-polia-barra':french,
   'leg-press-unilateral':press,
   'panturrilha-leg-sentado':calf
