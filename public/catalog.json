@@ -99,7 +99,7 @@
   {"id":"extensao-quadril","name":"Extensão de quadril alternada no banco","muscle":"Glúteos","equipment":"Peso corporal","gif":"/exercises/extensao-quadril.gif","unilateral":true,"source":"0116"},
   {"id":"desenvolvimento","name":"Desenvolvimento com halteres","muscle":"Ombros","equipment":"Halteres","gif":"/exercises/desenvolvimento.gif","unilateral":false,"source":"0012"},
   {"id":"elevacao-lateral","name":"Elevação lateral com halteres","muscle":"Ombros","equipment":"Halteres","gif":"/exercises/elevacao-lateral.gif","unilateral":false,"source":"0018","aliases":"halters halter lateral"},
-  {"id":"elevacao-lateral-smith","name":"Elevação lateral no Smith","muscle":"Ombros","equipment":"Smith","gif":"/exercises/elevacao-lateral-smith.gif","unilateral":true,"source":"EvoLift","aliases":"unilateral barra guiada ombro"},
+  {"id":"elevacao-lateral-smith","name":"Elevação lateral na polia","muscle":"Ombros","equipment":"Polia","gif":"/exercises/elevacao-lateral-smith.gif","unilateral":true,"source":"EvoLift","aliases":"unilateral cabo polia baixa ombro"},
   {"id":"elevacao-frontal","name":"Elevação frontal alternada com halteres","muscle":"Ombros","equipment":"Halteres","gif":"/exercises/elevacao-frontal.gif","unilateral":true,"source":"0033"},
   {"id":"desenvolvimento-maquina","name":"Desenvolvimento na máquina","muscle":"Ombros","equipment":"Máquina","gif":"/exercises/desenvolvimento-maquina.gif","unilateral":false,"source":"0003"},
   {"id":"desenvolvimento-militar","name":"Desenvolvimento militar sentado","muscle":"Ombros","equipment":"Barra","gif":"/exercises/desenvolvimento-militar.gif","unilateral":false,"source":"0004"},
