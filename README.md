@@ -1,83 +1,41 @@
 # EvoLift
 
-[Abra o aplicativo](https://evolift.pages.dev/)
+[Usar o EvoLift](https://evolift.pages.dev/) · [Rodar no computador](#rodar-no-computador) · [Guia do aplicativo](docs/guia.md)
 
-Organize uma semana de treino por academia, acompanhe as séries e compare o progresso com outros atletas.
+Comecei o EvoLift por causa de uma dúvida que eu tinha na academia. Qual era a carga que eu usava **naquela máquina**? O exercício podia ser o mesmo, mas o peso mudava de uma academia para outra. Por isso cada lugar tem sua própria ficha e seu próprio histórico.
 
-## Como usar
+[![EvoLift no celular. Progresso no supino, treino em andamento com cronômetro e ranking de peito.](docs/telas.png)](docs/telas.png)
 
-1. Selecione **Criar conta** ou **Entrar**. Uma conta nova começa vazia. Quem já tem uma sessão válida vai direto para o aplicativo. Ao sair, o navegador volta à tela de acesso.
-2. Adicione uma academia, selecione o dia da semana e escolha os exercícios. Informe de 1 a 30 **séries de trabalho** por exercício, as repetições e a carga em kg. Em movimentos unilaterais, registre a carga e as repetições por lado. Em bilaterais, informe a carga total.
-3. Uma segunda academia pode começar com uma cópia do plano da primeira. As alterações em uma ficha não afetam a outra.
-4. Ao abrir o aplicativo em um novo dia, escolha a academia de hoje. Para trocar, use o seletor no topo. O treino em andamento continua associado ao local de origem.
-5. Durante o aquecimento e nos intervalos, use **Descanso** para iniciar, pausar, retomar ou zerar o cronômetro. Ele mantém o tempo no mesmo navegador e funciona independentemente das marcações e do relógio de duração total.
-6. Ajuste as séries, a carga e as repetições durante o treino. Marque cada série de trabalho feita. A última marcação conclui o exercício. Desmarcar uma série reabre o exercício. Com dois aquecimentos e duas séries de trabalho, por exemplo, marque apenas as duas de trabalho.
-7. Toque em **Finalizar** para salvar as séries marcadas, mesmo se o treino ficar incompleto. Você pode atualizar a ficha do dia e da academia com o número de séries definido e os valores da última série concluída de cada exercício.
-8. Registre o peso corporal pelo botão **+** do gráfico ou pelo histórico. Uma nova pesagem na mesma data substitui a anterior.
+*Capturas da versão local com dados fictícios. O site pede uma conta para registrar os treinos.*
 
-O tema acompanha o sistema até você escolher o modo claro ou escuro no topo da tela. A preferência fica no navegador. Com uma conta conectada, abra **Minha conta** para trocar, recortar ou remover a foto de perfil. O app envia o recorte em JPEG de 400 × 400 pixels. Sem foto, os rankings exibem as iniciais.
+## Durante o treino
 
-Na biblioteca e em **Adicionar exercício**, a busca aceita apelidos e abreviações como “T bar”, “puxada frontal triang”, “rosca 45” e “fechamento de pernas”. Escolher **Leg press 45° unilateral** ativa a opção por lado na ficha. A modalidade e o histórico usam o mesmo identificador do leg press 45° já cadastrado.
+Na primeira vez que abro o app no dia, escolho a academia. A ficha já traz os exercícios, as cargas e as repetições que defini para aquele dia da semana. Posso ajustar cada série enquanto treino.
 
-## Como os indicadores são calculados
+Se faço duas séries de aquecimento e duas de trabalho, uso o cronômetro nas quatro e marco só as duas últimas. O exercício fica concluído quando marco a última série de trabalho. Dá para desfazer a marcação.
 
-- **Carga máxima e repetições** usam os maiores valores de cada dia para o exercício, a modalidade e a academia selecionados. As duas medidas podem vir de séries diferentes. O valor em destaque corresponde à última medição no período. A porcentagem compara essa medição com a primeira.
-- **Peso corporal** é privado e independe da academia.
-- **Frequência** conta os dias distintos com treino em qualquer academia entre segunda e domingo. A meta visual considera a quantidade de dias planejados na academia selecionada.
-- **Volume** soma carga × repetições das séries concluídas e considera os dois lados nos movimentos unilaterais. A estimativa de duração antes do treino considera 2,5 minutos por série, arredondando para cinco minutos.
+## Rodar no computador
 
-## Rankings
-
-- **Maior carga** reúne todos os atletas que registraram uma série concluída no grupo muscular escolhido, independentemente das fichas atuais ou das academias. Cada atleta aparece uma vez por grupo e modalidade, com sua maior carga histórica e o exercício correspondente. Em **Pernas**, por exemplo, 500 kg no agachamento ficam à frente de 400 kg no leg press. As classificações bilateral (total) e unilateral (por lado) são separadas. Ao excluir um treino, o ranking volta a usar a maior marca restante.
-- **Constância semanal** reúne todos os atletas que concluíram treinos na semana. Cada dia vale um ponto, mesmo com mais de um treino.
-
-Empates compartilham a posição. As marcas são declaradas pelos atletas e as máquinas podem variar entre academias. Outros usuários autenticados podem ver nome, foto e resultados nos rankings. E-mail, peso corporal e o histórico detalhado ficam privados.
-
-## Produção
-
-Consulte também a [revisão de segurança e os riscos conhecidos](SEGURANCA.md).
-
-### Supabase
-
-A aplicação usa Supabase Auth e funções RPC do PostgreSQL. Mantenha o esquema `liftly_private` fora dos esquemas expostos pela Data API. As tabelas usam políticas de segurança por linha (RLS). O identificador de atleta é separado do identificador de login.
-
-**Instalação nova.** No SQL Editor do projeto, execute os quatro arquivos nesta ordem.
-
-1. [scripts/setup.sql](scripts/setup.sql) cria a estrutura de contas, fichas e históricos.
-2. [scripts/avatar.sql](scripts/avatar.sql) adiciona as fotos de perfil.
-3. [scripts/shared-rankings.sql](scripts/shared-rankings.sql) configura a visibilidade das fotos e os rankings e revoga o acesso à função antiga de classificação.
-4. [scripts/muscle-rankings.sql](scripts/muscle-rankings.sql) calcula os recordes por grupo muscular. Ao alterar o catálogo, atualize o mapa entre as tags `$catalog$` e execute os testes antes de aplicar o SQL.
-
-**Atualização da versão com rankings por exercícios em comum.** Execute apenas o passo 4 antes de publicar a interface.
-
-Configure a **Site URL** de Auth com a origem exata do site. Em [public/config.js](public/config.js), defina a URL do projeto e a chave publicável. Ajuste o domínio do Supabase em [public/_headers](public/_headers). Mantenha chaves secretas e `service_role` fora de `public/`.
-
-O cadastro atual aceita e-mail e senha sem comprovação de titularidade do endereço. Para verificar e-mails, configure um serviço SMTP no Supabase antes de ativar a confirmação. O app ainda não oferece recuperação de senha.
-
-### Cloudflare Pages
-
-Compacte apenas o conteúdo de [public/](public), com `index.html` e `_headers` na raiz do ZIP. Publique o pacote como implantação de produção no projeto Pages `evolift`. O envio ao GitHub não publica automaticamente o site.
-
-O acesso público é exclusivo de [evolift.pages.dev](https://evolift.pages.dev/). Use essa mesma origem na configuração **Site URL** do Supabase Auth. Os endereços anteriores estão desativados.
-
-## Desenvolvimento local
-
-Com Node.js 24.2 ou superior, execute na raiz do projeto.
-
-```sh
-node server.mjs
-```
-
-Abra [http://127.0.0.1:4173](http://127.0.0.1:4173). Em localhost e loopback, o servidor usa SQLite em data/app.sqlite. Nenhuma conta local é copiada para o Supabase. O servidor de desenvolvimento também aceita as variáveis PORT e DB_PATH.
+Com **Node.js 24.2 ou superior**, execute os comandos na raiz do repositório. O servidor local usa o SQLite que acompanha o Node.
 
 ```sh
 node --test
+node server.mjs
 ```
 
-Os testes de servidor, estatísticas e cronômetro usam recursos nativos do Node. O teste adicional `node scripts/fluxo.cjs` precisa de Playwright e Chrome. A variável CHROME_PATH permite indicar o executável. O script usa duas contas e um banco temporário em memória.
+Abra [127.0.0.1:4173](http://127.0.0.1:4173), crie uma conta local e cadastre uma academia. Para reproduzir o caso que motivou o projeto, copie a ficha para uma segunda academia e troque a carga do supino. Quando voltar à primeira, a carga original continua lá.
+
+O servidor grava os dados em `data/app.sqlite`. Você pode testar tudo isso sem configurar o Supabase.
+
+## Onde estão as regras
+
+- [Cronômetro](public/rest.js) e [registro das séries](public/training.js) têm estados independentes. O descanso pode começar antes do primeiro exercício.
+- [Estatísticas](public/stats.js) contam um dia de treino por data, mesmo com duas sessões. No cálculo de volume, uma série unilateral considera os dois lados.
+- [Ranking no PostgreSQL](scripts/muscle-rankings.sql) seleciona a maior carga de cada atleta por grupo muscular e modalidade. Uma remada de 50 kg por lado e uma de 50 kg no total aparecem em classificações separadas.
+- [Catálogo](public/catalog.json) mantém o identificador do exercício quando o nome muda. Assim, corrigir um nome preserva o vínculo com os treinos já salvos.
+
+A interface usa JavaScript, HTML e CSS. Em produção, o Cloudflare Pages serve os arquivos estáticos e o Supabase cuida da autenticação e do PostgreSQL. Para configurar uma instância própria, veja o [guia de publicação](docs/guia.md#produção) e as [notas de segurança](SEGURANCA.md).
 
 ## Créditos
 
-- As 228 animações estão documentadas em [CREDITOS-EXERCICIOS.md](CREDITOS-EXERCICIOS.md). O catálogo e os GIFs são distribuídos sob CC BY-SA 4.0. Os movimentos ilustrados por posições não indicam velocidade de execução.
-- [Foto dos halteres de Eduardo Cano Photo Co.](https://unsplash.com/photos/black-dumbbells-on-black-metal-rack-7ltjONcH_mI) e [retrato usado nos testes](https://images.unsplash.com/photo-1500648767791-00dcc994a43e) sob a [licença Unsplash](https://unsplash.com/license).
-- [Fonte Inter](public/assets/Inter-LICENSE.txt) e [ícones Lucide](public/assets/lucide-LICENSE.txt).
+As 228 animações e o catálogo são distribuídos sob CC BY-SA 4.0. Consulte as [fontes e atribuições dos exercícios](CREDITOS-EXERCICIOS.md) e os [créditos de fotos, fontes e ícones](docs/guia.md#créditos).
