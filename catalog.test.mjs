@@ -16,7 +16,7 @@ const searches=[
   ['Posterior lateral em pé maquina','flexora-unilateral'],
   ['Cadeira extensora','extensora'],
   ['Panturrilha em pé máquina','panturrilha-em-pe'],
-  ['Elevacao Lateral no smith','elevacao-lateral-smith'],
+  ['Elevacao Lateral na polia','elevacao-lateral-smith'],
   ['Supino reto máquina sentado','supino-maquina-sentado'],
   ['remada baixa máquina sentado com apoio no peito','remada-maquina-apoio'],
   ['Voador braço abertos','voador-aberto'],
@@ -48,6 +48,14 @@ test('variações compartilham o ID da ficha sem perder a modalidade',()=>{
     assert.equal(picked.unilateral,unilateral)
     assert.equal(picked.variantOf||picked.id,entry.id)
   }
+})
+test('a elevação lateral na polia mantém a referência das fichas existentes',()=>{
+  const saved = { id: 'elevacao-lateral-smith', unilateral: true }
+  const entry = catalog.find(x=>x.id===displayId(catalog,saved))
+  assert.equal(entry.name,'Elevação lateral na polia')
+  assert.equal(entry.equipment,'Polia')
+  assert.equal(entry.muscle,'Ombros')
+  assert.equal(entry.unilateral,saved.unilateral)
 })
 test('o Supabase e o catálogo classificam os exercícios nos mesmos grupos',()=>{
   const sql=readFileSync(new URL('./scripts/muscle-rankings.sql',import.meta.url),'utf8')
